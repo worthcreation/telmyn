@@ -7,7 +7,7 @@
 // rules run in the app while it is open.
 import * as db from './db.js';
 import { state, onChange } from './state.js';
-import { planFor, dailyHabits } from './program/index.js';
+import { planFor, dailyHabits, setsProgress } from './program/index.js';
 import { due } from './reminder-rules.js';
 import { gripBreaks, habitSets, takenGrams } from './log.js';
 import { API_BASE } from './config.js';
@@ -54,7 +54,7 @@ function lastTimes() {
     pumps: ms(habitSets(state.events, 'ankle_pumps').pop()?.at),
     calf: ms(habitSets(state.events, 'calf_raises').pop()?.at),
     weight: state.day.weight_lb !== null && state.day.weight_lb !== undefined ? state.date : undefined,
-    say: { pumps: H.ankle_pumps?.amount, calf: H.calf_raises?.amount },
+    say: { pumps: H.ankle_pumps?.amount, calf: H.calf_raises?.amount, grip: setsProgress(planFor(state.date), state.sets)?.next?.label },
     creatine: creatineState(),
     pause: pauseState(state.date),
   };

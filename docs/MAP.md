@@ -11,8 +11,9 @@ Read this first in every build chat. One line per file: what it owns. Then "to c
 | schema.js | The day's fields (DAY_FIELDS: form, import, export), FLUID_KINDS, cleanNumber |
 | log.js | What happened: every query over events, sets and fluids (grip breaks, leg habits, once-a-day habits like creatine, pulls, hangs, rowed, fluids), and how a set compares with the same set last time |
 | state.js | The day on screen: load, add and remove events, sets, fluids, foods, protein; importDay; legToday |
-| program/index.js | Which program is in effect, planFor(date) (blocks in order, day type, week and day), blockStatus, legHabit, dailyHabits (creatine, with the day's dose) |
-| program/v1_1.js | The program content: EXERCISES (videos, weights), BLOCKS (steps), DAY_TYPES, SCHEDULE, HABITS, TARGETS |
+| program/index.js | Which program is in effect, planFor(date) (blocks in order, day type, week and day counted from the first version), blockStatus, legHabit, dailyHabits (creatine, with the day's dose), setsProgress (sets done and the next hourly break) |
+| program/v1_1.js | Program v1.1 (to 2026-11-23): EXERCISES (videos, weights), BLOCKS (steps), DAY_TYPES, SCHEDULE, HABITS, TARGETS. Frozen |
+| program/v1_2.js | Program v1.2 (from 2026-11-24): WEEK (each workday's hourly breaks: hour, exercise, sets), the sets block built from it (blockFor), set days in SCHEDULE; everything else from v1.1 |
 | program/steps.js | Step builders used by the program file (do, timed, rest, set, sets, sides, phase) |
 | pause.js | Pauses (light days): what can go off, presets, pauseFor(date), saving and ending; planFor, Today, reminders and the cloud copy read it |
 | reminder-rules.js | Reminder days, hours, intervals, follow-ups; due(). Bundled into the Worker too |
@@ -69,6 +70,7 @@ Read this first in every build chat. One line per file: what it owns. Then "to c
 | docs/ | PURPOSE (why), ARCHITECTURE (rules, data, release), CHANGELOG, this map |
 
 ## To change X, edit Y
+- Which set goes in which hourly break, or how many sets a break holds: program/v1_2.js WEEK
 - A step, cue, rest, weight, or video in a block: program/v1_1.js (new program version: a new file, see ARCHITECTURE)
 - A reminder's hours, interval or follow-up: reminder-rules.js (the Worker redeploys itself from apply.ps1)
 - What a habit is called or its amount: program/v1_1.js HABITS (daily: true makes a row on Today, one tap per dose; grams, times and phases set the dose by date)

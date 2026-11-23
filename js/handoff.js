@@ -3,7 +3,7 @@
 import { isoDate, atTime } from './clock.js';
 import { cleanNumber, blankDay } from './schema.js';
 import { fluidTotals, rowTotals, gripBreaks, habitSets, doneEvent, takenGrams } from './log.js';
-import { planFor, blockStatus, dailyHabits } from './program/index.js';
+import { planFor, blockStatus, dailyHabits, setsProgress } from './program/index.js';
 import { pauseName } from './pause.js';
 import { verseFor } from './verses.js';
 
@@ -91,16 +91,20 @@ export function parseHandoff(text) {
   day.fab_five_status = filled(split(raw.FAB_FIVE)[0]);
   day.routine_status = filled(split(raw.ROUTINE)[1]);
 
-  const pu = split(raw.PULLUPS);
-  const puEx = /neutral/i.test(pu[1] || '') ? 'neutral_pullup' : 'chin_up';
-  // One mode for every set ("full range"), or one per set ("negatives / full range / full range").
-  const puModes = (pu[2] || '').split('/').map(m => (/negative/i.test(m) ? 'negative' : 'full'));
-  nums(pu[0]).forEach((n, i) => sets.push({ date, exercise: puEx, set_no: i + 1, reps: n, mode: puModes[puModes.length > 1 ? i : 0] || 'full', source: 'import' }));
-
-  const legs = split(raw.LEGS);
-  const legEx = /rdl/i.test(legs[0] || '') ? 'sl_rdl' : /bulgarian|split/i.test(legs[0] || '') ? 'bss' : null;
-  const legLb = lbParse(legs[2]);
-  if (legEx) perLegParse(legs[1]).forEach(r => sets.push({ date, exercise: legEx, set_no: r.set_no, reps: r.n, side: r.side, lb: legLb(r.set_no), source: 'import' }));
+  // MORE_PULLUPS and MORE_LEGS hold the second pull or leg exercise on a day with two (program v1.2), written the same way.
+  for (const line of [raw.PULLUPS, raw.MORE_PULLUPS]) {
+    const pu = split(line);
+    const puEx = /neutral/i.test(pu[1] || '') ? 'neutral_pullup' : 'chin_up';
+    // One mode for every set ("full range"), or one per set ("negatives / full range / full range").
+    const puModes = (pu[2] || '').split('/').map(m => (/negative/i.test(m) ? 'negative' : 'full'));
+    nums(pu[0]).forEach((n, i) => sets.push({ date, exercise: puEx, set_no: i + 1, reps: n, mode: puModes[puModes.length > 1 ? i : 0] || 'full', source: 'import' }));
+  }
+  for (const line of [raw.LEGS, raw.MORE_LEGS]) {
+    const legs = split(line);
+    const legEx = /rdl/i.test(legs[0] || '') ? 'sl_rdl' : /bulgarian|split/i.test(legs[0] || '') ? 'bss' : null;
+    const legLb = lbParse(legs[2]);
+    if (legEx) perLegParse(legs[1]).forEach(r => sets.push({ date, exercise: legEx, set_no: r.set_no, reps: r.n, side: r.side, lb: legLb(r.set_no), source: 'import' }));
+  }
 
   // Every other logged exercise has its own line (EXTRA below), read back the same way it is written.
   for (const x of EXTRA) {
@@ -157,14 +161,21 @@ export function buildHandoff({ day, sets, events, fluids }) {
   const totals = fluidTotals(day, fluids);
   const of = ex => sets.filter(s => s.exercise === ex);
 
-  const pullEx = of('chin_up').length ? 'chin_up' : of('neutral_pullup').length ? 'neutral_pullup' : null;
-  const pull = pullEx ? [...of(pullEx)].sort((a, b) => a.set_no - b.set_no) : [];
+  // A day can hold both pull exercises and both leg exercises (program v1.2): the first goes on PULLUPS or LEGS,
+  // the second on MORE_PULLUPS or MORE_LEGS, each blank otherwise.
+  const pulls = ['chin_up', 'neutral_pullup'].filter(ex => of(ex).length);
   const modeWord = m => (m === 'negative' ? 'negatives' : 'full range');
-  const modes = new Set(pull.map(s => s.mode || 'full'));
-  // Mixed sets name the mode of each set in order, so progress shows which sets were negatives.
-  const pullMode = !pull.length ? '' : modes.size > 1 ? pull.map(s => modeWord(s.mode || 'full')).join(' / ') : modeWord([...modes][0]);
-  const legEx = of('bss').length ? 'bss' : of('sl_rdl').length ? 'sl_rdl' : null;
-  const legName = { bss: 'Bulgarian split squats', sl_rdl: 'Single-leg RDL' }[legEx] || '';
+  const pullLine = ex => {
+    if (!ex) return '';
+    const pull = [...of(ex)].sort((a, b) => a.set_no - b.set_no);
+    const modes = new Set(pull.map(s => s.mode || 'full'));
+    // Mixed sets name the mode of each set in order, so progress shows which sets were negatives.
+    const mode = modes.size > 1 ? pull.map(s => modeWord(s.mode || 'full')).join(' / ') : modeWord([...modes][0]);
+    return `${joinSets(pull, 'reps')} | ${ex === 'chin_up' ? 'chin-up' : 'neutral'} | ${mode}`;
+  };
+  const legExs = ['bss', 'sl_rdl'].filter(ex => of(ex).length);
+  const legLine = ex => (ex ? `${{ bss: 'Bulgarian split squats', sl_rdl: 'Single-leg RDL' }[ex]} | ${perLeg(of(ex))} (per leg)${lbText(of(ex))}` : '');
+  const sp = setsProgress(plan, sets);
 
   const hourly = gripBreaks(events);
   const base = day.hourly_blocks_count || 0;
@@ -199,8 +210,11 @@ export function buildHandoff({ day, sets, events, fluids }) {
     `STRETCH: ${statusWord(blockStatus('stretch', events), day.stretch_status) || (offK('stretch') ? 'paused' : '')}`,
     `FAB_FIVE: ${statusWord(blockStatus('gates', events), day.fab_five_status) || (offK('gates') ? 'paused' : '')}`,
     `ROUTINE: ${plan.typeLabel} | ${routine ? statusWord(blockStatus(routine.id, events), day.routine_status) || 'pending' : hadRoutine && offK('routine') ? pausedWord : 'none'}`,
-    `  PULLUPS: ${pull.length ? `${joinSets(pull, 'reps')} | ${pullEx === 'chin_up' ? 'chin-up' : 'neutral'} | ${pullMode}` : ''}`,
-    `  LEGS: ${legEx ? `${legName} | ${perLeg(of(legEx))} (per leg)${lbText(of(legEx))}` : ''}`,
+    `  SETS: ${sp ? `${sp.done} of ${sp.total} | ${statusWord(blockStatus('sets', events)) || (sp.next ? `next ${sp.next.label}` : 'done')}` : offK('routine') && plan.program.data.BLOCKS.sets ? pausedWord : ''}`,
+    `  PULLUPS: ${pullLine(pulls[0])}`,
+    `  MORE_PULLUPS: ${pullLine(pulls[1])}`,
+    `  LEGS: ${legLine(legExs[0])}`,
+    `  MORE_LEGS: ${legLine(legExs[1])}`,
     ...EXTRA.map(extraLine),
     `  ROW_MIN: ${v(rowed.min)}`,
     `  ROW_M: ${v(rowed.m)}`,

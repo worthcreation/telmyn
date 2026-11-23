@@ -15,7 +15,7 @@ export const AREAS = {
   fuel: 'Fuel', hydration: 'Hydration', recovery: 'Recovery',
 };
 // Which area a block belongs to, so a block's circle opens the right breakdown.
-export const BLOCK_AREA = { stretch: 'mobility', gates: 'strength', strength_a: 'strength', strength_b: 'strength', row: 'endurance', hangs: 'grip', hourly: 'grip', evening_legs: 'recovery', walk: 'endurance' };
+export const BLOCK_AREA = { stretch: 'mobility', gates: 'strength', strength_a: 'strength', strength_b: 'strength', sets: 'strength', row: 'endurance', hangs: 'grip', hourly: 'grip', evening_legs: 'recovery', walk: 'endurance' };
 
 const span = (a, b) => (a && b ? `${t(a)} to ${t(b)}, ${Math.max(1, Math.round((new Date(b) - new Date(a)) / 60000))} min` : b ? `finished ${t(b)}` : '');
 
@@ -151,8 +151,10 @@ function dayArea(area, date, data, tips) {
   if (area === 'strength') {
     out.push(blockRow('gates', 'Fab Five'));
     if (/strength/.test(routine || '')) { out.push(blockRow(routine, plan.blocks.find(b => b.id === routine)?.name)); out.push(...exerciseRows(routine)); }
+    // The hourly sets (program v1.2), on set days and row days alike.
+    if (plan.blocks.some(b => b.id === 'sets') || st.some(s => s.block === 'sets')) { out.push(blockRow('sets', 'Hourly sets')); out.push(...exerciseRows('sets')); }
   } else if (area === 'endurance') {
-    if (routine === 'row') { out.push(blockRow('row', 'Row')); out.push(...exerciseRows('row')); 
+    if (routine === 'row' || plan.blocks.some(b => b.id === 'row')) { out.push(blockRow('row', 'Row')); out.push(...exerciseRows('row')); 
       // Numbers carried in from a chat handoff without a logged set (a ROW_MIN or ROW_M line pasted in).
       const r = rowTotals(rec, st);
       if (!st.some(s => s.exercise === 'row') && r.min != null) out.push(row(`Rowing ${r.min} min`, []));

@@ -2,7 +2,7 @@
 import { parseHandoff, buildHandoff } from '../js/handoff.js';
 import { verseFor } from '../js/verses.js';
 import { weekStart } from '../js/clock.js';
-import { planFor, weekAndDay, nextBlock, dailyHabits, LEG_HABITS } from '../js/program/index.js';
+import { planFor, weekAndDay, nextBlock, dailyHabits, LEG_HABITS, setsProgress } from '../js/program/index.js';
 import { cleanNumber, blankDay } from '../js/schema.js';
 import { fluidTotals, rowTotals, versusLast, sameSetLast, lastSessionOf } from '../js/log.js';
 import { transitionSec } from '../js/flow.js';
@@ -145,6 +145,46 @@ test('pull-up sets default to negatives, timed jump 2, hold 3, down 5', () => {
   const pulls = ['2026-11-16', '2026-11-19'].flatMap(d => planFor(d).blocks.flatMap(b => b.steps || []).filter(s => s.exercise === 'chin_up' || s.exercise === 'neutral_pullup'));
   eq(pulls.length, 6);
   for (const s of pulls) eq([s.mode_default, s.modes.includes(s.mode_default), s.cycle], ['negative', true, { jump: 2, hold: 3, down: 5 }]);
+});
+test('v1.2 keeps every weekly working set of Strength A and B (35), one week of hourly sets', () => {
+  const count = steps => { const n = {}; for (const st of steps) if (st.kind === 'set' && st.phase !== 'Warm-up') (n[st.exercise] ||= new Set()).add(`${st._d || ''}:${st.set_no}`); return Object.fromEntries(Object.entries(n).sort().map(([k, v]) => [k, v.size])); };
+  const v11 = planFor('2026-11-16').program.data.BLOCKS;
+  const old = count([...v11.strength_a.steps.map(x => ({ ...x, _d: 'a' })), ...v11.strength_b.steps.map(x => ({ ...x, _d: 'b' }))]);
+  const week = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].flatMap(d => planFor(d).blocks.find(b => b.id === 'sets').steps.map(x => ({ ...x, _d: d })));
+  eq(count(week), old);
+  eq(Object.values(old).reduce((a, b) => a + b, 0), 35);
+});
+test('v1.2 from 2026-11-24: day count carries on, set days and row days in order', () => {
+  eq([weekAndDay('2026-11-24'), weekAndDay('2026-11-23').version], [{ version: 'v1.2', week: 5, day: 29 }, 'v1.1']);
+  eq(planFor('2026-11-30').blocks.map(b => b.id), ['stretch', 'gates', 'sets', 'hangs', 'evening_legs']);
+  eq(planFor('2026-11-24').blocks.map(b => b.id), ['stretch', 'gates', 'hangs', 'row', 'sets', 'evening_legs']);
+  eq(planFor('2026-11-28').blocks.map(b => b.id), ['stretch', 'gates', 'hangs', 'row', 'evening_legs']);
+  eq([planFor('2026-11-30').typeLabel, planFor('2026-11-24').typeLabel, planFor('2026-11-25').typeLabel], ['Sets', 'Row', 'Sets']);
+});
+test('v1.2 hourly sets: a stop between breaks, a grip step in each, pulls stay timed negatives', () => {
+  const b = planFor('2026-11-30').blocks.find(x => x.id === 'sets');
+  eq([b.chunks.length, b.steps.filter(x => x.kind === 'stop').length, b.steps.filter(x => x.grip).length], [6, 5, 6]);
+  eq(b.steps.find(x => x.exercise === 'chin_up' && x.kind === 'set').mode_default, 'negative');
+  eq(b.chunks.map(c => c.label), ['Chin-up negatives', 'Push-ups', 'Split squats', 'Magnet curls x3', 'Split squats', 'Windmills x2']);
+});
+test('v1.2 sets progress follows the sets logged (a side is one record)', () => {
+  const p = planFor('2026-11-30'), S = (exercise, side) => ({ exercise, block: 'sets', side });
+  eq(setsProgress(p, []).next.label, 'Chin-up negatives');
+  const three = [S('chin_up'), S('pushup'), S('bss', 'L')];
+  eq([setsProgress(p, three).done, setsProgress(p, three).next.label], [2, 'Split squats']);
+  const four = [...three, S('bss', 'R'), S('magnet_curl')];
+  eq([setsProgress(p, four).done, setsProgress(p, four).total, setsProgress(p, four).next.label], [4, 9, 'Magnet curls x3']);
+  eq(setsProgress(planFor('2026-11-28'), []), null);
+});
+test('v1.2 cloud copy: two pulls and two leg exercises on one day print and read back', () => {
+  const d = '2026-12-04', S = (exercise, set_no, reps, o = {}) => ({ date: d, exercise, set_no, reps, block: 'sets', ...o });
+  const sets = [S('chin_up', 1, 5, { mode: 'negative' }), S('neutral_pullup', 1, 4, { mode: 'negative' }),
+    S('bss', 1, 10, { side: 'L', lb: 25 }), S('bss', 1, 10, { side: 'R', lb: 25 }), S('sl_rdl', 1, 9, { side: 'L', lb: 25 }), S('sl_rdl', 1, 8, { side: 'R', lb: 25 })];
+  const out = buildHandoff({ day: blankDay(d), sets, events: [], fluids: [] });
+  for (const line of ['  PULLUPS: 5 | chin-up | negatives', '  MORE_PULLUPS: 4 | neutral | negatives', '  LEGS: Bulgarian split squats | 10 (per leg) | 25 lb', '  MORE_LEGS: Single-leg RDL | L9 R8 (per leg) | 25 lb', '  SETS: 4 of 5 | next Single-leg RDL'])
+    if (!out.includes(line)) throw new Error(`missing "${line}"`);
+  const back = parseHandoff(out).sets;
+  eq(['chin_up', 'neutral_pullup', 'bss', 'sl_rdl'].map(ex => back.filter(x => x.exercise === ex).length), [1, 1, 1, 2]);   // equal sides print as one number and read back as one
 });
 test('Strength day keeps hangs after the routine', () => eq(planFor('2026-11-02').blocks.map(b => b.id), ['stretch', 'gates', 'strength_a', 'hangs', 'evening_legs']));
 test('every v1.1 step has a cue except rests, palms choice and curls without cues', () => {

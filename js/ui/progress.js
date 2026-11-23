@@ -73,13 +73,14 @@ export async function renderProgress(root) {
   const past = dates.filter(d => d <= today && d >= start);   // days the program was running
   const week = area => () => areaSheet(area, sunday, dates[6]);
   const elapsed = Math.max(1, past.length);
-  const typeOn = d => planFor(d).typeKey;
   // A block paused that day was not planned, so it never counts as missed.
   const planned = (d, id) => planFor(d).blocks.some(b => b.id === id);
-  const strengthPlanned = past.filter(d => /strength/.test(typeOn(d)) && planned(d, typeOn(d))).length;
-  const strengthDone = past.filter(d => done(d, typeOn(d))).filter(d => /strength/.test(typeOn(d))).length;
-  const rowPlanned = past.filter(d => typeOn(d) === 'row' && planned(d, 'row')).length;
-  const rowDone = past.filter(d => typeOn(d) === 'row' && done(d, 'row')).length;
+  // A strength day is one with Strength A or B (v1.1) or the hourly sets (v1.2) planned.
+  const strengthOn = d => ['strength_a', 'strength_b', 'sets'].find(id => planned(d, id)) || null;
+  const strengthPlanned = past.filter(strengthOn).length;
+  const strengthDone = past.filter(d => strengthOn(d) && done(d, strengthOn(d))).length;
+  const rowPlanned = past.filter(d => planned(d, 'row')).length;
+  const rowDone = past.filter(d => planned(d, 'row') && done(d, 'row')).length;
   // Minutes and meters rowed this week, each day from its row block or its imported numbers (one rule: rowTotals).
   const rowed = past.map(d => rowTotals(dayRec[d] || {}, st.filter(s => s.date === d)));
   const rowMin = rowed.reduce((a, r) => a + (r.min || 0), 0), rowM = rowed.reduce((a, r) => a + (r.m || 0), 0);

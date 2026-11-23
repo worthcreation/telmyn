@@ -14,7 +14,7 @@ const GEAR = [
   { name: 'Grippers', kind: 'Captains of Crush', ladder: ['Trainer', 'No. 1', 'No. 1.5'], current: 'Trainer', use: 'Grip breaks, 15 squeezes each hand.', rule: 'Owned: Trainer, No. 1, No. 1.5.' },
   // use is built from the program's starting weights (EXERCISES.weight_lb), so it is never out of step with the runner.
   { name: 'Dumbbells', kind: 'Fixed, 3-25 lb', ladder: ['20 lb', '25 lb'], current: null, use: dumbbellUse, rule: '30 clean, slow reps of a movement means the weight is too light for it.' },
-  { name: 'Pull-up bar', kind: 'Doorway', ladder: ['Negatives', 'Full reps'], current: null, use: 'Chin-ups (Mon), neutral grip (Thu), hangs. Bend knees back for a straight-arm hang.', rule: 'Add a rep to one set when all 3 sets match two sessions in a row.' },
+  { name: 'Pull-up bar', kind: 'Doorway', ladder: ['Negatives', 'Full reps'], current: null, use: 'Chin-up negatives Mon, Wed, Fri; neutral grip Tue, Thu, Fri; one set per hourly break. Hangs too. Bend knees back for a straight-arm hang.', rule: 'Add a rep to one set when all 3 sets match two sessions in a row.' },
   { name: 'Rower', kind: 'Damper 3-5', ladder: ['15 min', '20 min'], current: '15 min', use: 'Tue, Fri, Sat: 2 easy, 15 conversational, 1-2 easy.', rule: 'After 3 weeks of comfortable 15 min sessions: 20 min or one interval day.' },
 ];
 

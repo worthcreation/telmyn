@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.35.0 (2026-11-23)
+Program v1.2 from Tue 2026-11-24 (Ross, 2026-11-23): Strength A and B are spread through the workday. All 35
+weekly working sets stay. Pulls, push-ups, legs and rows are one set per hourly break, done fresh; curls and windmills
+do all their sets in one break (magnet curls x3 Mon, x2 Thu; champagne curls x2 Wed; windmills x2 Mon and Thu).
+Monday to Friday carry sets (Wednesday too); the row stays one block on Tue, Fri and Sat. Each break is a short
+warm-up, its set or sets, then the grip break, which logs like a Grip pill tap; then the block closes and opens on
+the next break next time. Today names the next break and its hour, and counts the day's sets; the grip reminder
+names the next set. The week and day count carries on from v1 (Tue 11-24 is Week 5, Day 29). The cloud copy gains
+SETS (done of total), and MORE_PULLUPS and MORE_LEGS for a day with both pull or both leg exercises. Progress counts
+a sets day as a strength day.
+
 ## 0.34.0 (2026-11-17)
 Timed negatives (Ross, 2026-11-17). Chin-up and pull-up sets start on Negatives (11-16's third set was logged as full
 range only because the switch defaulted there). On Negatives, Start runs the reps on beeps, back to back: Jump (2 sec,

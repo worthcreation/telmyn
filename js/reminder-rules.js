@@ -49,8 +49,9 @@ export function due(rec, now = Date.now()) {
     const last = typeof sent[kind] === 'number' ? sent[kind] : 0;
     const again = last > base;
     if (again && now - last < follow) continue;
+    // On a sets day (program v1.2) the grip break carries the next set; the phone says which (say.grip).
     const text = kind === 'grip'
-      ? (s.grip && s.grip > opened ? 'It has been an hour since the last one.' : 'First grip break of the day.')
+      ? (s.grip && s.grip > opened ? 'It has been an hour since the last one.' : 'First grip break of the day.') + (say.grip ? ` Next set: ${say.grip}.` : '')
       : `${say[kind] || 'Time for a set'}. It has been over ${ago(r.every)}.`;
     out.push({ kind, title: r.title, body: again ? `Still due. ${text}` : text });
   }

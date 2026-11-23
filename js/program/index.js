@@ -1,11 +1,14 @@
 // Picks the program version in effect for a date and builds that day's plan.
 import * as v1_1 from './v1_1.js';
+import * as v1_2 from './v1_2.js';
 import { weekday, daysBetween, weekStart } from '../clock.js';
 import { RULES, onDay } from '../reminder-rules.js';
 import { pauseFor } from '../pause.js';
 
 export const PROGRAMS = [
   { version: 'v1.1', effective: '2026-10-27', data: v1_1 },
+  // Strength A and B spread through the workday, hourly (Ross, 2026-11-23).
+  { version: 'v1.2', effective: '2026-11-24', data: v1_2 },
 ];
 
 export function programFor(iso) {
@@ -13,13 +16,14 @@ export function programFor(iso) {
   return p;
 }
 
-// Week 1 is the Sunday-to-Saturday week the program started in (clock.js weekStart); Day 1 is the start date.
+// Week 1 is the Sunday-to-Saturday week the program started in (clock.js weekStart); Day 1 is the start date. The
+// count runs from the first version and carries on through later ones (v1.2 starts on Week 5, Day 29).
 export function weekAndDay(iso) {
-  const p = programFor(iso);
+  const p = programFor(iso), start = PROGRAMS[0].effective;
   return {
     version: p.version,
-    week: Math.floor(daysBetween(weekStart(p.effective), iso) / 7) + 1,
-    day: daysBetween(p.effective, iso) + 1,
+    week: Math.floor(daysBetween(weekStart(start), iso) / 7) + 1,
+    day: daysBetween(start, iso) + 1,
   };
 }
 
@@ -33,7 +37,7 @@ export function planFor(iso) {
   const timing = workday ? DEFAULT_TIMING.workday : DEFAULT_TIMING.weekend;
 
   const order = p.data.dayOrder
-    ? p.data.dayOrder(type.routine)
+    ? p.data.dayOrder(type.routine, type)
     : ['stretch', 'gates', ...(type.routine ? [type.routine] : []), 'hangs', 'evening_legs'];
 
   // Sunday is off with an optional walk (program spec). Offered before legs up; "Not today" closes it.
@@ -41,11 +45,11 @@ export function planFor(iso) {
 
   // A pause (js/pause.js) takes its blocks out of the day: 'routine' is the day's strength, row or walk.
   const pause = pauseFor(iso), off = new Set(pause?.off || []);
-  const paused = id => off.has(id) || (off.has('routine') && (id === type.routine || id === 'walk'));
+  const paused = id => off.has(id) || (off.has('routine') && (id === type.routine || id === 'walk' || id === 'sets'));
 
   const blocks = order.filter(id => !paused(id)).map(id => ({
     id,
-    ...BLOCKS[id],
+    ...(p.data.blockFor?.(id, wd) || BLOCKS[id]),
     mode: timing[id]?.mode || 'open',
     time: timing[id]?.time || null,
   }));
@@ -101,4 +105,17 @@ export function dailyHabits(iso) {
     const x = { key, ...base, ...phase, times: phase.times || base.times || 1 };
     return { ...x, amount: `${x.grams} g` };
   });
+}
+
+// The hourly sets on a day: how many sets are done, how many the day holds, and the next break (its hour, label and
+// what it holds), from the sets logged in the sets block. A side is one record, so a split squat set is two.
+export function setsProgress(plan, sets) {
+  const b = plan.blocks.find(x => x.id === 'sets');
+  if (!b?.chunks) return null;
+  let left = sets.filter(s => s.block === 'sets').length, done = 0, next = null;
+  for (const c of b.chunks) {
+    if (!next && left >= c.count) { done += c.sets; left -= c.count; continue; }
+    if (!next) { done += Math.floor(left / (c.count / c.sets)); left = 0; next = c; }
+  }
+  return { done, total: b.chunks.reduce((a, c) => a + c.sets, 0), next };
 }

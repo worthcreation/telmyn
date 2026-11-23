@@ -5,7 +5,7 @@
 import { h, chime, sounds, tone, unlockAudio, fill, toast, homeButton } from './dom.js';
 import * as db from '../db.js';
 import { burst } from './fx.js';
-import { state, addEvent, addSet, setField } from '../state.js';
+import { state, addEvent, addSet, setField, logGripBreak } from '../state.js';
 import { now, fmtSec, weekday, WEEKDAYS } from '../clock.js';
 import { transitionSec } from '../flow.js';
 import { hourlyHistory, nextPalms } from '../hourly.js';
@@ -193,6 +193,7 @@ export function runBlock(block, opts = {}) {
     i = k;
     const s = steps[i];
     if (i === cooldownAt && !counted) { counted = true; logDone(); }
+    if (s.kind === 'stop') return stopHere(k);
     if (s.kind === 'rest' && !paused) return runRest(s);
     if ((s.kind === 'timed' || isTimedSet(s)) && auto && !paused) {
       const t = transitionSec(steps[i - 1], s);
@@ -200,6 +201,15 @@ export function runBlock(block, opts = {}) {
       startTimer(t, 'transition', () => startStep(s));
     }
     render();
+  }
+
+  // A stop ends one hourly break of the sets block: the block closes, and opening it again starts the next break.
+  async function stopHere(k) {
+    clearTimers();
+    await db.setMeta(resumeKey, { i: k + 1, full: keep[k + 1], at: now().toISOString() });
+    const s = steps[k];
+    toast('Break done', null, `Next: ${s.next}, about ${s.at}`);
+    finish(null);
   }
 
   function pause() { clearTimers(); paused = true; render(); }
@@ -238,6 +248,8 @@ export function runBlock(block, opts = {}) {
 
   async function advance(auto = true) {
     logStep();
+    // A grip break done inside a block (the hourly sets) counts like one logged from the Grip pill, palms alternating.
+    if (steps[i].grip) await logGripBreak();
     await saveCurrent();
     const keepPalms = entry.palmsSaved ?? entry.palms;
     clearTimers();
@@ -404,7 +416,7 @@ export function runBlock(block, opts = {}) {
       ? h('button', { class: 'btn ghost', disabled: true }, 'Back')
       : running
       ? h('button', { class: 'btn ghost', onclick: pause }, 'Pause')
-      : h('button', { class: 'btn ghost', onclick: back, disabled: i === 0 }, 'Back');
+      : h('button', { class: 'btn ghost', onclick: back, disabled: i === 0 || steps[i - 1]?.kind === 'stop' }, 'Back');
 
     fill(headEl,
       h('button', { class: 'icon-btn', 'aria-label': 'Leave block', onclick: leave }, '✕'),
@@ -415,7 +427,7 @@ export function runBlock(block, opts = {}) {
       h('p', { class: `step-kind ${inTransition ? 'upnext' : s.kind}` }, inTransition ? 'Next' : (s.phase || { rest: 'Rest', set: 'Set', timed: 'Hold', do: 'Do' }[s.kind])),
       h('h1', { class: `step-text${s.text.length > 26 ? ' long' : ''}` }, s.text),
       s.note || (i === 0 && block.note) ? h('p', { class: 'step-note' }, s.note || block.note) : null,
-      (s.cue || EXERCISES[s.exercise]?.cue) ? h('p', { class: 'step-cue' }, s.cue || EXERCISES[s.exercise].cue) : null,
+      (s.cue || EXERCISES[s.exercise]?.cue) ? h('p', { class: 'step-cue' }, s.grip ? `Palms ${suggestPalms() || 'down'}. ${s.cue}` : s.cue || EXERCISES[s.exercise].cue) : null,
       videoLinks(s),
       ...body);
     fill(footEl, secondary, primary);
@@ -431,7 +443,7 @@ export function runBlock(block, opts = {}) {
   else db.getMeta(resumeKey).then(r => {
     // Saved as the step's place in the block (older saves: i counted every step); the first step that applies from there.
     const at = r ? keep.findIndex(k => k >= (r.full ?? r.i)) : -1;
-    if (at > 0) { enter(at, false); toast(`Resumed at step ${at + 1} of ${steps.length}`); }
+    if (at > 0) { enter(at, false); toast(steps[at - 1]?.kind === 'stop' ? 'Next break' : `Resumed at step ${at + 1} of ${steps.length}`); }
     else enter(0, true);
   });
 }
