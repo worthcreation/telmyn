@@ -7,8 +7,10 @@ import * as db from '../db.js';
 import { weightLevel } from '../status.js';
 import { nextBlock, blockStatus, dailyHabits, setsProgress } from '../program/index.js';
 import { takenDoses, takenGrams, habitMet } from '../log.js';
-import { hhmm, daysBetween, dayLabel } from '../clock.js';
+import { hhmm, daysBetween, dayLabel, now } from '../clock.js';
 import { runBlock } from './runner.js';
+import { openBreaks } from './breaks.js';
+import { board } from '../readiness.js';
 import { weightSheet, lastWeight } from './forms.js';
 import { verseSheet } from './verse.js';
 import { getVersion, fetchVerse } from '../scripture.js';
@@ -61,7 +63,7 @@ export async function renderToday(root, rerender) {
     toast(`${x.name} logged${x.times > 1 ? `, dose ${n} of ${x.times}` : ''}`, { label: 'Undo', fn: async () => { await removeEvent(e); rerender(); toast(`${x.name} removed`); } }, x.amount);
   };
   const doneNames = [...closed.map(b => b.name + ({ skip: ' (skipped)', partial: ' (partial)' }[status(b)] || '')), ...taken.map(x => `${x.name} ${takenGrams(day, events, x)} g`)];
-  const setsWhen = () => { const p = setsProgress(plan, state.sets); return p ? `${p.done} of ${p.total} sets${p.next ? `, next ${p.next.hour}` : ''}` : ''; };
+  const setsWhen = () => { const p = setsProgress(plan, state.sets, state.events); return !p ? '' : p.breaks ? `${p.breaksDone} of ${p.breaks} breaks` : `${p.done} of ${p.total} sets${p.next ? `, next ${p.next.hour}` : ''}`; };
   const doseWhen = x => { const n = takenDoses(events, x.key).length; return x.times > 1 ? `${x.amount}, ${n} of ${x.times} taken` : `${x.amount}, tap when taken`; };
 
   // A pause shows as the first line of the day: what it is and when it ends. Tap to change or end it.
@@ -80,7 +82,7 @@ export async function renderToday(root, rerender) {
         h('span', { class: 'dl-name' }, x.name),
         h('span', { class: 'dl-when' }, doseWhen(x))))),
     open.filter(b => b !== next).map(b => h('li', {},
-      h('button', { onclick: () => runBlock(b, { onExit: rerender }) },
+      h('button', { onclick: () => (b.breaks ? openBreaks() : runBlock(b, { onExit: rerender })) },
         h('span', { class: 'dl-mark' }, ''),
         h('span', { class: 'dl-name' }, b.name),
         h('span', { class: 'dl-when' }, b.id === 'sets' ? setsWhen() : [b.time, b.minutes ? `${b.minutes} min` : ''].filter(Boolean).join(', '))))));
@@ -129,15 +131,17 @@ export async function renderToday(root, rerender) {
   // Right: the day ring and Skip.
   const after = open.filter(b => b !== next)[0];
   // The hourly sets: the card names the next break and when it is due, and counts the day's sets.
-  const sp = next?.id === 'sets' ? setsProgress(plan, state.sets) : null;
-  const when = sp?.next ? sp.next.hour : next?.time;
-  const meta = next ? [when ? `${when}${hhmm() < when ? '' : ', now'}` : 'Next', sp ? `set ${sp.done + 1} of ${sp.total}` : next.minutes ? `about ${next.minutes} min` : ''].filter(Boolean).join(', ') : 'All blocks closed';
+  const sp = next?.id === 'sets' ? setsProgress(plan, state.sets, state.events) : null;
+  // v1.3: the breaks run in any order, so the card says what is ready now instead of a next hour.
+  const bd = next?.breaks ? board(plan, state.events, now().getTime()) : null;
+  const when = bd ? null : sp?.next ? sp.next.hour : next?.time;
+  const meta = next ? [when ? `${when}${hhmm() < when ? '' : ', now'}` : 'Next', sp?.breaks ? `${sp.breaksDone} of ${sp.breaks} breaks` : sp ? `set ${sp.done + 1} of ${sp.total}` : next.minutes ? `about ${next.minutes} min` : ''].filter(Boolean).join(', ') : 'All blocks closed';
   const nextCard = h('section', { class: `next${next ? '' : ' done'}`, 'aria-label': 'Next block' },
     h('div', { class: 'next-main' },
       h('p', { class: 'next-meta' }, meta),
-      next ? h('p', { class: 'next-sum' }, sp?.next ? `Next: ${sp.next.label}, then the grip break` : next.summary || `${next.steps.length} steps`) : h('h1', { class: 'next-name' }, 'Day done'),
+      next ? h('p', { class: 'next-sum' }, bd ? (bd.ready.length ? `Ready: ${bd.ready.slice(0, 3).map(x => x.label).join(', ')}` : `Resting. Next ready in ${Math.ceil((bd.resting[0].readyAt - now().getTime()) / 60000)} min`) : sp?.next ? `Next: ${sp.next.label}, then the grip break` : next.summary || `${next.steps.length} steps`) : h('h1', { class: 'next-name' }, 'Day done'),
       next && after ? h('p', { class: 'next-then' }, `Then: ${after.name}`) : null,
-      next ? h('button', { class: 'btn big go', 'aria-label': `Start ${next.name}`, onclick: () => runBlock(next, { onExit: rerender }) },
+      next ? h('button', { class: 'btn big go', 'aria-label': `Start ${next.name}`, onclick: () => (next.breaks ? openBreaks() : runBlock(next, { onExit: rerender })) },
         h('span', { class: 'go-i', 'aria-hidden': 'true' }, '▶'), h('span', { class: 'go-name' }, next.name)) : null),
     h('div', { class: 'next-side' },
       ring(closed.length, plan.blocks.length),

@@ -6,6 +6,7 @@ import { toast, h, notices } from './ui/dom.js';
 import { APP_VERSION } from './version.js';
 import { loadPicks } from './ui/media.js';
 import { startReminders } from './remind.js';
+import { watchReady } from './ui/breaks.js';
 import { startSync, takeLinkKey, setSyncKey } from './sync.js';
 import { loadPauses } from './pause.js';
 
@@ -62,6 +63,7 @@ async function boot() {
 
   registerSW();
   startReminders();
+  watchReady();
   startSync();
   // Keep the setup link's key on the phone and send every stored day once.
   if (linkKey) setSyncKey(linkKey).then(n => toast(`Cloud copy on. ${n} day${n === 1 ? '' : 's'} sent.`)).catch(err => toast(err.message));

@@ -11,8 +11,11 @@ Read this first in every build chat. One line per file: what it owns. Then "to c
 | schema.js | The day's fields (DAY_FIELDS: form, import, export), FLUID_KINDS, cleanNumber |
 | log.js | What happened: every query over events, sets and fluids (grip breaks, leg habits, once-a-day habits like creatine, pulls, hangs, rowed, fluids), and how a set compares with the same set last time |
 | state.js | The day on screen: load, add and remove events, sets, fluids, foods, protein; importDay; legToday |
+| readiness.js | The rest clock: when each muscle was last worked, and the board of ready, resting and done breaks |
+| ui/breaks.js | The Hourly sets screen (ready, resting, done, what is not logged), running one break, the in-app ready chime |
 | program/index.js | Which program is in effect, planFor(date) (blocks in order, day type, week and day counted from the first version), blockStatus, legHabit, dailyHabits (creatine, with the day's dose), setsProgress (sets done and the next hourly break) |
 | program/v1_1.js | Program v1.1 (to 2026-11-23): EXERCISES (videos, weights), BLOCKS (steps), DAY_TYPES, SCHEDULE, HABITS, TARGETS. Frozen |
+| program/v1_3.js | Program v1.3 (from 2026-11-26): WEEK (each workday's breaks: hour, exercise or superset), SUPERSETS, the new moves in EXERCISES, MUSCLES and PULLS for the rest clock; the rest from v1.2 |
 | program/v1_2.js | Program v1.2 (from 2026-11-24): WEEK (each workday's hourly breaks: hour, exercise, sets), the sets block built from it (blockFor), set days in SCHEDULE; everything else from v1.1 |
 | program/steps.js | Step builders used by the program file (do, timed, rest, set, sets, sides, phase) |
 | pause.js | Pauses (light days): what can go off, presets, pauseFor(date), saving and ending; planFor, Today, reminders and the cloud copy read it |
@@ -70,6 +73,9 @@ Read this first in every build chat. One line per file: what it owns. Then "to c
 | docs/ | PURPOSE (why), ARCHITECTURE (rules, data, release), CHANGELOG, this map |
 
 ## To change X, edit Y
+- A superset's moves, reps or rounds, or which breaks a weekday holds: program/v1_3.js SUPERSETS and WEEK
+- How long muscles rest before a break is ready: readiness.js REST_MIN, PULL_REST_MIN; which muscles a move uses: program/v1_3.js MUSCLES
+- The Nudge or ankle pump alerts: reminder-rules.js
 - Which set goes in which hourly break, or how many sets a break holds: program/v1_2.js WEEK
 - A step, cue, rest, weight, or video in a block: program/v1_1.js (new program version: a new file, see ARCHITECTURE)
 - A reminder's hours, interval or follow-up: reminder-rules.js (the Worker redeploys itself from apply.ps1)

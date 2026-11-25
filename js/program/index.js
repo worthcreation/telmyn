@@ -1,6 +1,7 @@
 // Picks the program version in effect for a date and builds that day's plan.
 import * as v1_1 from './v1_1.js';
 import * as v1_2 from './v1_2.js';
+import * as v1_3 from './v1_3.js';
 import { weekday, daysBetween, weekStart } from '../clock.js';
 import { RULES, onDay } from '../reminder-rules.js';
 import { pauseFor } from '../pause.js';
@@ -9,6 +10,8 @@ export const PROGRAMS = [
   { version: 'v1.1', effective: '2026-10-27', data: v1_1 },
   // Strength A and B spread through the workday, hourly (Ross, 2026-11-23).
   { version: 'v1.2', effective: '2026-11-24', data: v1_2 },
+  // Breaks in any order, supersets, a rest clock per muscle (Ross, 2026-11-25).
+  { version: 'v1.3', effective: '2026-11-26', data: v1_3 },
 ];
 
 export function programFor(iso) {
@@ -107,10 +110,16 @@ export function dailyHabits(iso) {
   });
 }
 
-// The hourly sets on a day: how many sets are done, how many the day holds, and the next break (its hour, label and
-// what it holds), from the sets logged in the sets block. A side is one record, so a split squat set is two.
-export function setsProgress(plan, sets) {
+// The hourly sets on a day: how many sets are done, how many the day holds, and the next break. v1.3 breaks
+// (any order) count from their break_done events, the next being the first in the day's order not yet done;
+// v1.2 chunks (in order) count from the sets logged in the sets block (a side is one record).
+export function setsProgress(plan, sets, events = []) {
   const b = plan.blocks.find(x => x.id === 'sets');
+  if (b?.breaks) {
+    const done = new Set(events.filter(e => e.type === 'break_done').map(e => e.break));
+    return { done: b.breaks.filter(x => done.has(x.id)).reduce((a, x) => a + x.sets, 0), total: b.sets,
+      breaksDone: b.breaks.filter(x => done.has(x.id)).length, breaks: b.breaks.length, next: b.breaks.find(x => !done.has(x.id)) || null };
+  }
   if (!b?.chunks) return null;
   let left = sets.filter(s => s.block === 'sets').length, done = 0, next = null;
   for (const c of b.chunks) {

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.36.0 (2026-11-25)
+Program v1.3 from Thu 2026-11-26 (Ross, 2026-11-25). The hourly sets become breaks you pick in any order. Hourly
+sets opens its own screen: anything not logged yet (weight, creatine), then Ready now, Resting (a live countdown and
+which muscles hold it) and Done (with the time). Each break names the muscles it uses; a break is ready 3 min after
+those muscles last worked, 5 min if it pulls (back and grip). While the app is open, a chime says when one turns
+ready. Five dumbbell supersets join the single sets: S1 Legs and shoulders, S2 Back and arms, S3 Shoulders and core,
+S4 Control, S5 Chest, 2 rounds each, no rest between moves, 30 sec between rounds. Pullovers and halos are in, with
+Pinch: skip on those moves (logged). Pulls, push-ups, split squats, single-leg RDLs, magnet curls and windmills stay
+as single sets; goblet squats, champagne curls and two row sets move into supersets.
+Alerts (Ross: less is more): two pushes, neither repeats. The Nudge, 60 min after the last break, block or calf set,
+08:00 to 17:00 (the first at 08:00), lists the breaks left (calf raises on weekends) and what is not logged. Ankle
+pumps every 30 min on weekdays. The separate grip, weight and creatine pushes and the 15 min repeats are gone.
+The cloud copy: SETS counts breaks; SUPERSETS lists each one's reps by round, weights and pinch skips.
+Gear: shorter pull-up bar line, so it fits again.
+
 ## 0.35.0 (2026-11-23)
 Program v1.2 from Tue 2026-11-24 (Ross, 2026-11-23): Strength A and B are spread through the workday. All 35
 weekly working sets stay. Pulls, push-ups, legs and rows are one set per hourly break, done fresh; curls and windmills

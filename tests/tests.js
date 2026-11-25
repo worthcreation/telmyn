@@ -3,6 +3,8 @@ import { parseHandoff, buildHandoff } from '../js/handoff.js';
 import { verseFor } from '../js/verses.js';
 import { weekStart } from '../js/clock.js';
 import { planFor, weekAndDay, nextBlock, dailyHabits, LEG_HABITS, setsProgress } from '../js/program/index.js';
+import * as V12 from '../js/program/v1_2.js';
+import { board } from '../js/readiness.js';
 import { cleanNumber, blankDay } from '../js/schema.js';
 import { fluidTotals, rowTotals, versusLast, sameSetLast, lastSessionOf } from '../js/log.js';
 import { transitionSec } from '../js/flow.js';
@@ -150,7 +152,7 @@ test('v1.2 keeps every weekly working set of Strength A and B (35), one week of 
   const count = steps => { const n = {}; for (const st of steps) if (st.kind === 'set' && st.phase !== 'Warm-up') (n[st.exercise] ||= new Set()).add(`${st._d || ''}:${st.set_no}`); return Object.fromEntries(Object.entries(n).sort().map(([k, v]) => [k, v.size])); };
   const v11 = planFor('2026-11-16').program.data.BLOCKS;
   const old = count([...v11.strength_a.steps.map(x => ({ ...x, _d: 'a' })), ...v11.strength_b.steps.map(x => ({ ...x, _d: 'b' }))]);
-  const week = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].flatMap(d => planFor(d).blocks.find(b => b.id === 'sets').steps.map(x => ({ ...x, _d: d })));
+  const week = [1, 2, 3, 4, 5].flatMap(wd => V12.blockFor('sets', wd).steps.map(x => ({ ...x, _d: wd })));
   eq(count(week), old);
   eq(Object.values(old).reduce((a, b) => a + b, 0), 35);
 });
@@ -162,13 +164,13 @@ test('v1.2 from 2026-11-24: day count carries on, set days and row days in order
   eq([planFor('2026-11-30').typeLabel, planFor('2026-11-24').typeLabel, planFor('2026-11-25').typeLabel], ['Sets', 'Row', 'Sets']);
 });
 test('v1.2 hourly sets: a stop between breaks, a grip step in each, pulls stay timed negatives', () => {
-  const b = planFor('2026-11-30').blocks.find(x => x.id === 'sets');
+  const b = V12.blockFor('sets', 1);
   eq([b.chunks.length, b.steps.filter(x => x.kind === 'stop').length, b.steps.filter(x => x.grip).length], [6, 5, 6]);
   eq(b.steps.find(x => x.exercise === 'chin_up' && x.kind === 'set').mode_default, 'negative');
   eq(b.chunks.map(c => c.label), ['Chin-up negatives', 'Push-ups', 'Split squats', 'Magnet curls x3', 'Split squats', 'Windmills x2']);
 });
 test('v1.2 sets progress follows the sets logged (a side is one record)', () => {
-  const p = planFor('2026-11-30'), S = (exercise, side) => ({ exercise, block: 'sets', side });
+  const p = { blocks: [{ id: 'sets', ...V12.blockFor('sets', 1) }] }, S = (exercise, side) => ({ exercise, block: 'sets', side });
   eq(setsProgress(p, []).next.label, 'Chin-up negatives');
   const three = [S('chin_up'), S('pushup'), S('bss', 'L')];
   eq([setsProgress(p, three).done, setsProgress(p, three).next.label], [2, 'Split squats']);
@@ -181,10 +183,47 @@ test('v1.2 cloud copy: two pulls and two leg exercises on one day print and read
   const sets = [S('chin_up', 1, 5, { mode: 'negative' }), S('neutral_pullup', 1, 4, { mode: 'negative' }),
     S('bss', 1, 10, { side: 'L', lb: 25 }), S('bss', 1, 10, { side: 'R', lb: 25 }), S('sl_rdl', 1, 9, { side: 'L', lb: 25 }), S('sl_rdl', 1, 8, { side: 'R', lb: 25 })];
   const out = buildHandoff({ day: blankDay(d), sets, events: [], fluids: [] });
-  for (const line of ['  PULLUPS: 5 | chin-up | negatives', '  MORE_PULLUPS: 4 | neutral | negatives', '  LEGS: Bulgarian split squats | 10 (per leg) | 25 lb', '  MORE_LEGS: Single-leg RDL | L9 R8 (per leg) | 25 lb', '  SETS: 4 of 5 | next Single-leg RDL'])
+  for (const line of ['  PULLUPS: 5 | chin-up | negatives', '  MORE_PULLUPS: 4 | neutral | negatives', '  LEGS: Bulgarian split squats | 10 (per leg) | 25 lb', '  MORE_LEGS: Single-leg RDL | L9 R8 (per leg) | 25 lb', '  SETS: 0 of 7 | 0 of 6 breaks'])
     if (!out.includes(line)) throw new Error(`missing "${line}"`);
   const back = parseHandoff(out).sets;
   eq(['chin_up', 'neutral_pullup', 'bss', 'sl_rdl'].map(ex => back.filter(x => x.exercise === ex).length), [1, 1, 1, 2]);   // equal sides print as one number and read back as one
+});
+test('v1.3 from 2026-11-26: breaks in any order, every v1.1 single set kept or moved into a superset', () => {
+  eq([weekAndDay('2026-11-26'), weekAndDay('2026-11-25').version], [{ version: 'v1.3', week: 5, day: 31 }, 'v1.2']);
+  const n = {};
+  for (const d of ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'])
+    for (const b of planFor(d).blocks.find(x => x.id === 'sets').breaks) for (const st of b.steps) if (st.kind === 'set' && st.phase !== 'Warm-up') (n[st.exercise] ||= new Set()).add(`${d}:${b.id}:${st.set_no}`);
+  const c = k => n[k]?.size || 0;
+  // Kept as single sets (as many as v1.1); moved: goblet 3 into S1's squats, champagne 2 into S2's squat curls, 2 rows into S2.
+  eq([c('chin_up'), c('neutral_pullup'), c('pushup'), c('paused_pushup'), c('bss'), c('sl_rdl'), c('magnet_curl'), c('windmills'), c('sa_row')], [3, 3, 3, 3, 3, 3, 5, 4, 2]);
+  eq([c('wide_close_squat') + c('squat_front_raise') >= 3, c('squat_curl_pullover') >= 2, c('sa_row') + c('ss_row') >= 3], [true, true, true]);
+  const mon = planFor('2026-11-30').blocks.find(x => x.id === 'sets');
+  eq(mon.breaks.map(b => b.label), ['Chin-up negatives', 'Push-ups', 'Split squats', 'S2 Back and arms', 'Split squats', 'Windmills x2', 'S4 Control']);
+  eq([mon.breaks[0].pull, mon.breaks[3].pull, mon.breaks[1].pull, mon.breaks.every(b => b.steps.at(-1).grip)], [true, true, false, true]);
+  eq(mon.breaks[3].steps.filter(x => x.pinch).length, 2);   // squat curl to pullover, both rounds
+});
+test('v1.3 rest clock: same muscles 3 min, pulls 5; done breaks leave the board', () => {
+  const p = planFor('2026-11-30'), T = s => Date.parse(`2026-11-30T${s}:00`);
+  const ev = (at, x) => ({ type: 'break_done', block: 'sets', break: x, at: new Date(T(at)).toISOString() });
+  const fresh = board(p, [], T('08:00'));
+  eq([fresh.ready.length, fresh.resting.length, fresh.done.length], [7, 0, 0]);
+  const b = board(p, [ev('10:00', 'bss-2')], T('10:01'));
+  eq([b.done.map(x => x.id), b.resting.map(x => x.id), b.ready.map(x => x.id).includes('pushup-1')], [['bss-2'], ['bss-4', 's2-3'], true]);
+  eq(b.resting[0].holds, ['quads', 'glutes']);
+  const grip = { type: 'block_done', block: 'hourly', at: new Date(T('10:00')).toISOString() };
+  const g = board(p, [grip], T('10:04'));   // grip 4 min ago: pulls wait 5, windmills (3) are ready
+  eq([g.resting.map(x => x.id).includes('chin_up-0'), g.ready.map(x => x.id).includes('windmills-5')], [true, true]);
+  eq(board(p, [grip], T('10:05')).resting.length, 0);
+});
+test('v1.3 sets progress and the supersets line in the cloud copy', () => {
+  const d = '2026-11-30', p = planFor(d);
+  const events = [{ type: 'break_done', block: 'sets', break: 's2-3', at: `${d}T11:00:00` }, { type: 'pinch_skip', block: 'sets', break: 's2-3', exercise: 'squat_curl_pullover', set_no: 2 }];
+  eq(setsProgress(p, [], events), { done: 2, total: 10, breaksDone: 1, breaks: 7, next: p.blocks.find(b => b.id === 'sets').breaks[0] });
+  const S = (exercise, set_no, reps, o = {}) => ({ date: d, exercise, set_no, reps, block: 'sets', ...o });
+  const sets = [S('ss_row', 1, 8, { side: 'L', lb: 25 }), S('ss_row', 1, 8, { side: 'R', lb: 25 }), S('squat_curl_pullover', 1, 10, { lb: 20 })];
+  const out = buildHandoff({ day: blankDay(d), sets, events, fluids: [] });
+  for (const line of ['  SETS: 2 of 10 | 1 of 7 breaks', '  SUPERSETS: S2 Back and arms: Single-arm row L8 R8 @ 25 lb, Squat curl to pullover 10 @ 20 lb (pinch skip), Single-leg RDL row - '])
+    if (!out.includes(line.trimEnd())) throw new Error(`missing "${line}"`);
 });
 test('Strength day keeps hangs after the routine', () => eq(planFor('2026-11-02').blocks.map(b => b.id), ['stretch', 'gates', 'strength_a', 'hangs', 'evening_legs']));
 test('every v1.1 step has a cue except rests, palms choice and curls without cues', () => {
@@ -255,53 +294,43 @@ test('weekdays have no walk', () => eq(planFor('2026-11-02').blocks.some(b => b.
 group('Data');
 test('status: met at target, blank never crashes', async () => { const { paceStatus, staleStatus } = await import('../js/status.js'); eq([paceStatus('fluids', 100, 100), paceStatus('protein', null, 160) === 'met', staleStatus(0), staleStatus(null), staleStatus(2)], ['met', false, 'met', 'behind', 'behind']); });
 group('Reminders');
-test('push rules: grip after an hour on a workday, weight once, nothing on weekends when logged', async () => {
+test('the Nudge: 60 min after the last action, once, with what is left and not logged; first at 08:00', async () => {
   const { due } = await import('../worker/src/push.js');
-  const t = s => Date.parse(s), off = 300;
-  const rec = { offset: off, state: { grip: t('2026-10-28T14:00:00Z'), pumps: t('2026-10-28T14:40:00Z'), weight: '2026-10-27' }, sent: {} };
-  eq([due(rec, t('2026-10-28T15:05:00Z')).map(d => d.kind).join(), due(rec, t('2026-10-28T14:30:00Z')).map(d => d.kind).join(),
-    due({ ...rec, state: { ...rec.state, weight: '2026-10-31', calf: t('2026-10-31T14:30:00Z') } }, t('2026-10-31T15:05:00Z')).length, due({ ...rec, sent: { weight: '2026-10-28', grip: t('2026-10-28T15:00:00Z') } }, t('2026-10-28T15:05:00Z')).map(d => d.kind).join()],
-    ['grip,weight', 'weight', 0, 'weight']);   // the last: grip sent 5 min ago waits; weight unanswered since 06:00 follows up
+  const t = s => Date.parse(s), off = 360;   // Central standard time: 14:00Z is 08:00
+  const say = { left: ['Split squats', 'S2 Back and arms'], missing: ['creatine'], pumps: '30 per foot' };
+  const rec = { offset: off, state: { nudge: t('2026-11-30T16:10:00Z'), pumps: t('2026-11-30T16:50:00Z'), say }, sent: {} };
+  const kinds = (r, at) => due(r, t(at)).map(d => d.kind).join();
+  eq([kinds(rec, '2026-11-30T17:09:00Z'), kinds(rec, '2026-11-30T17:10:00Z'), kinds({ ...rec, sent: { nudge: t('2026-11-30T17:10:00Z') } }, '2026-11-30T17:15:00Z')], ['', 'nudge', '']);
+  const n = due(rec, t('2026-11-30T17:10:00Z'))[0];
+  eq([n.title, n.body], ['An hour since your last set', 'Ready: Split squats, S2 Back and arms. Not logged: creatine.']);
+  const fresh = { offset: off, state: { say: { left: ['Chin-up negatives'], missing: ['weight', 'creatine'] } }, sent: {} };
+  eq([kinds(fresh, '2026-11-30T13:59:00Z'), due(fresh, t('2026-11-30T14:00:00Z')).map(d => `${d.title}: ${d.body}`).join()],
+    ['', 'Start of the day: Ready: Chin-up negatives. Not logged: weight, creatine.']);
+  eq(kinds({ ...rec, state: { ...rec.state, nudge: t('2026-11-30T22:20:00Z') } }, '2026-11-30T23:30:00Z'), '');   // 17:30: window closed
 });
-test('unanswered reminders come again every 15 min until logged; weight follow-ups 7 to noon only', async () => {
+test('ankle pumps: 30 min after the last set on weekdays, once, no repeat; they never reset the Nudge', async () => {
   const { due } = await import('../js/reminder-rules.js');
-  const t = s => Date.parse(s), off = 300;   // Central daylight time: 13:00Z is 08:00
-  const rec = { offset: off, state: { grip: t('2026-10-28T14:00:00Z'), pumps: t('2026-10-28T15:00:00Z'), weight: '2026-10-28' }, sent: { grip: t('2026-10-28T15:00:00Z') } };
-  const kinds = (r, at, only) => due(r, t(at)).filter(d => !only || d.kind === only).map(d => d.kind).join();
-  eq([kinds(rec, '2026-10-28T15:10:00Z'), kinds(rec, '2026-10-28T15:15:00Z'), due(rec, t('2026-10-28T15:15:00Z'))[0].body.startsWith('Still due.'),
-    kinds({ ...rec, state: { ...rec.state, grip: t('2026-10-28T15:12:00Z') } }, '2026-10-28T15:15:00Z')], ['', 'grip', true, '']);
-  const w = { offset: off, state: {}, sent: {} };
-  eq([kinds(w, '2026-10-28T11:00:00Z'), kinds({ ...w, sent: { weight: t('2026-10-28T11:00:00Z') } }, '2026-10-28T11:30:00Z'),
-    kinds({ ...w, sent: { weight: t('2026-10-28T12:00:00Z') } }, '2026-10-28T12:15:00Z'), kinds({ ...w, sent: { weight: t('2026-10-28T16:50:00Z') } }, '2026-10-28T17:30:00Z', 'weight')],
-    ['weight', '', 'weight', '']);
+  const t = s => Date.parse(s), off = 360;
+  const rec = { offset: off, state: { nudge: t('2026-11-30T16:00:00Z'), pumps: t('2026-11-30T16:30:00Z'), say: { pumps: '30 per foot' } }, sent: {} };
+  const kinds = (r, at) => due(r, t(at)).map(d => d.kind).join();
+  eq([kinds(rec, '2026-11-30T16:59:00Z'), kinds(rec, '2026-11-30T17:00:00Z'), due(rec, t('2026-11-30T17:00:00Z')).find(d => d.kind === 'pumps').body],
+    ['', 'nudge,pumps', '30 per foot.']);
+  eq(kinds({ ...rec, sent: { nudge: t('2026-11-30T17:00:00Z'), pumps: t('2026-11-30T17:00:00Z') } }, '2026-11-30T17:20:00Z'), '');   // no repeats
 });
-test('creatine: a dose due at each time until taken, 15 min follow-ups, quiet after 21:00 and on a fresh day until its time', async () => {
+test('weekends: the Nudge carries calf raises; no pumps', async () => {
   const { due } = await import('../js/reminder-rules.js');
-  const t = s => Date.parse(s), off = 360;   // Central standard time: 15:30Z is 09:30
-  const kinds = (st, at, sent = {}) => due({ offset: off, state: { weight: '2026-11-05', grip: t(at), pumps: t(at), ...st }, sent }, t(at)).filter(d => d.kind === 'creatine');
-  const load = { creatine: { date: '2026-11-05', taken: 0, times: 3, say: '10 g' } };
-  eq(kinds(load, '2026-11-05T15:29:00Z').length, 0);                                                  // before 09:30
-  eq(kinds(load, '2026-11-05T15:30:00Z')[0].body, 'Dose 1 of 3, 10 g, with food. Tap Creatine on Today.');
-  eq(kinds({ creatine: { ...load.creatine, taken: 1 } }, '2026-11-05T19:00:00Z').length, 0);           // one taken, 13:00: not yet
-  eq(kinds({ creatine: { ...load.creatine, taken: 1 } }, '2026-11-05T19:30:00Z')[0].body.startsWith('Dose 2 of 3'), true);
-  eq(kinds({ creatine: { ...load.creatine, taken: 1 } }, '2026-11-05T19:40:00Z', { creatine: t('2026-11-05T19:30:00Z') }).length, 0);   // sent 10 min ago
-  eq(kinds({ creatine: { ...load.creatine, taken: 1 } }, '2026-11-05T19:45:00Z', { creatine: t('2026-11-05T19:30:00Z') })[0].body.startsWith('Still due. Dose 2 of 3'), true);
-  eq(kinds({ creatine: { ...load.creatine, taken: 2 } }, '2026-11-05T19:45:00Z', { creatine: t('2026-11-05T19:30:00Z') }).length, 0);   // dose 2 logged
-  eq(kinds({ creatine: { ...load.creatine, taken: 2 } }, '2026-11-06T03:30:00Z').length, 0);           // 21:30: quiet
-  eq(kinds({ creatine: { ...load.creatine, taken: 3 } }, '2026-11-06T15:00:00Z').length, 0);           // next day 09:00, old report: none taken but not due yet
-  eq(kinds({ creatine: { ...load.creatine, taken: 3 } }, '2026-11-06T15:31:00Z', { creatine: t('2026-11-06T00:30:00Z') })[0].body.startsWith('Dose 1 of 3'), true);   // next day 09:31: due again
-  eq(kinds({ creatine: { date: '2026-11-11', taken: 0, times: 1, say: '5 g' } }, '2026-11-11T15:31:00Z')[0].body.startsWith('Today\u2019s dose, 5 g'), true);
-  eq(kinds({}, '2026-11-05T15:31:00Z').length, 0);                                                     // phone never reported creatine
+  const t = s => Date.parse(s);
+  const rec = { offset: 360, state: { nudge: t('2026-11-28T15:30:00Z'), say: { calf: '30 reps', missing: [] } }, sent: {} };
+  eq([due(rec, t('2026-11-28T16:29:00Z')).length, due(rec, t('2026-11-28T16:31:00Z')).map(d => `${d.kind}: ${d.body}`).join()], [0, 'nudge: 30 reps.']);
 });
 test('a pause quiets its reminder kinds on its dates only', async () => {
   const { due } = await import('../js/reminder-rules.js');
   const t = s => Date.parse(s), off = 360;
   const pause = [{ from: '2026-11-11', to: '2026-11-13', kinds: ['grip', 'pumps', 'calf'] }];
-  const kinds = (at, st = {}) => due({ offset: off, state: { weight: at.slice(0, 10), ...st } }, t(at)).map(d => d.kind).sort().join();
-  eq(kinds('2026-11-12T16:00:00Z'), 'grip,pumps');                       // Thu 10:00, no pause: both due
+  const kinds = (at, st = {}) => due({ offset: off, state: { ...st } }, t(at)).map(d => d.kind).sort().join();
+  eq(kinds('2026-11-12T16:00:00Z'), 'nudge,pumps');                      // Thu 10:00, no pause: both due
   eq(kinds('2026-11-12T16:00:00Z', { pause }), '');                      // paused
-  eq(kinds('2026-11-16T16:00:00Z', { pause }), 'grip,pumps');            // Mon after: back
-  eq(due({ offset: off, state: { pause: [{ from: '2026-11-12', to: '2026-11-12', kinds: ['weight'] }] } }, t('2026-11-12T13:00:00Z')).length, 0);
+  eq(kinds('2026-11-16T16:00:00Z', { pause }), 'nudge,pumps');           // Mon after: back
 });
 group('Program');
 test('creatine: 5 g from 11-11, 10 g once a day from 11-16', () => {
@@ -322,14 +351,6 @@ test('a pause takes its blocks out of the day and marks the cloud copy', async (
   } finally { setPauses([]); }
 });
 group('Reminders');
-test('weekends: calf raises hourly with the amount, no pumps or grip', async () => {
-  const { due } = await import('../js/reminder-rules.js');
-  const t = s => Date.parse(s);
-  const rec = { offset: 300, state: { calf: t('2026-10-31T14:30:00Z'), weight: '2026-10-31', say: { calf: '30 reps' } }, sent: {} };
-  const at = s => due(rec, t(s));
-  eq([at('2026-10-31T15:00:00Z').length, at('2026-10-31T15:31:00Z').map(d => `${d.kind}: ${d.body}`).join()],
-    [0, 'calf: 30 reps. It has been over an hour.']);
-});
 test('leg habit: pumps on weekdays, calf raises on weekends', async () => {
   const { legHabit } = await import('../js/program/index.js');
   eq([legHabit('2026-10-30').key, legHabit('2026-10-31').key, legHabit('2026-11-01').short, legHabit('2026-11-02').amount], ['ankle_pumps', 'calf_raises', 'Calf', '30 per foot']);

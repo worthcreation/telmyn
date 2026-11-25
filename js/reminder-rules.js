@@ -1,22 +1,20 @@
 // Reminder rules, in one place: the Worker's push reminders (worker/src/push.js bundles this file), the in-app
 // checks (remind.js), the pulsing pills (status.js) and which leg habit a day has (program/index.js) all read it.
 // No imports, so the Worker and the app can both load it.
-// Rules (Ross's choices): grip break hourly and ankle pumps every 30 min on weekdays 08:00-17:00; on weekends ankle
-// pumps become calf raises, hourly, same hours (2026-10-31). Weight from 06:00 until logged. A reminder that goes
-// unanswered (nothing logged for it since) comes again every 15 min (2026-10-31); weight's follow-ups run
-// 07:00-12:00 so they never ring before the usual wake time. Creatine (2026-11-05): a dose is due at each of its
-// times (the day's first, second, third dose) until that many doses are logged; follow-ups until 21:00. The phone
-// reports how many doses today holds and how many are taken; the program decides those (js/program/v1_1.js).
+// Rules (Ross, 2026-11-25: focused and limited, less is more). Two pushes, neither repeats:
+// The Nudge: 60 min after the last action (a break, a grip break, a block, a set of calf raises), 08:00-17:00 every
+// day; the first comes at 08:00 when nothing is logged yet. It lists the breaks not yet done (weekdays), calf raises
+// (weekends) and anything not logged (weight, creatine). Ankle pumps: 30 min after the last set, weekdays 08:00-17:00.
+// Pumps do not reset the Nudge (pumping every 30 min would keep it from ever firing). The separate grip, weight and
+// creatine reminders and every 15 min repeat are gone. grip and calf stay below for the pulsing pills.
 
 export const RULES = {
-  grip: { title: 'Grip break', days: 'weekdays', from: '08:00', to: '17:00', every: 60 },
+  nudge: { title: 'Nudge', days: 'all', from: '08:00', to: '17:00', every: 60 },
   pumps: { title: 'Ankle pumps', days: 'weekdays', from: '08:00', to: '17:00', every: 30 },
+  grip: { title: 'Grip break', days: 'weekdays', from: '08:00', to: '17:00', every: 60 },
   calf: { title: 'Calf raises', days: 'weekends', from: '08:00', to: '17:00', every: 60 },
-  weight: { title: 'Weight', days: 'all', from: '06:00', followFrom: '07:00', followTo: '12:00' },
-  creatine: { title: 'Creatine', days: 'all', at: ['09:30', '13:30', '18:30'], followTo: '21:00' },
 };
-export const FOLLOW_UP_MIN = 15;
-export const TIMED = ['grip', 'pumps', 'calf'];
+export const TIMED = ['nudge', 'pumps'];
 
 // day: 0 Sunday to 6 Saturday.
 export const onDay = (days, day) => days === 'all' || (days === 'weekdays' ? day >= 1 && day <= 5 : day === 0 || day === 6);
@@ -29,55 +27,29 @@ export function local(now, offsetMin) {
 
 const ago = min => (min >= 60 && min % 60 === 0 ? (min === 60 ? 'an hour' : `${min / 60} hours`) : `${min} minutes`);
 
-// What is due right now. rec: { offset, state: { grip, pumps, calf (ms of the last one), weight (date logged),
-// say: { pumps, calf } (the amounts, e.g. "30 per foot") }, sent: { kind: ms of the last reminder } }.
-// pause: [{ from, to, kinds }] quiets those kinds on those dates.
-// A kind is due once its interval has passed since the last one logged (or since the window opened); after that
-// it repeats every FOLLOW_UP_MIN until something is logged for it.
+// What is due right now. rec: { offset, state: { nudge (ms of the last action), pumps (ms of the last pump set),
+// say: { pumps, calf (the amounts), left (breaks not yet done), missing (what is not logged) } }, sent: { kind: ms } }.
+// pause: [{ from, to, kinds }] quiets those kinds on those dates. Each push goes once for each last action.
 export function due(rec, now = Date.now()) {
   const out = [];
   const L = local(now, rec.offset || 0);
   const s = rec.state || {}, sent = rec.sent || {}, say = s.say || {};
-  const follow = FOLLOW_UP_MIN * 60000;
-  // A pause the phone reported ({ from, to, kinds }) quiets its kinds on its dates (js/pause.js).
   const quiet = new Set((s.pause || []).filter(p => L.date >= p.from && L.date <= p.to).flatMap(p => p.kinds || []));
+  const weekend = L.day === 0 || L.day === 6;
   for (const kind of TIMED) {
     const r = RULES[kind];
-    if (quiet.has(kind) || !onDay(r.days, L.day) || L.hm < r.from || L.hm >= r.to) continue;
-    const opened = L.at(r.from), base = Math.max(s[kind] || 0, opened);
+    if (!onDay(r.days, L.day) || L.hm < r.from || L.hm >= r.to) continue;
+    if (kind === 'pumps' ? quiet.has('pumps') : quiet.has(weekend ? 'calf' : 'grip')) continue;
+    const opened = L.at(r.from), lastAt = s[kind] || 0;
+    // Nothing done since the window opened: the Nudge comes at the opening, pumps one interval after it.
+    const base = lastAt >= opened ? lastAt : kind === 'nudge' ? opened - r.every * 60000 : opened;
     if (now - base < r.every * 60000) continue;
-    const last = typeof sent[kind] === 'number' ? sent[kind] : 0;
-    const again = last > base;
-    if (again && now - last < follow) continue;
-    // On a sets day (program v1.2) the grip break carries the next set; the phone says which (say.grip).
-    const text = kind === 'grip'
-      ? (s.grip && s.grip > opened ? 'It has been an hour since the last one.' : 'First grip break of the day.') + (say.grip ? ` Next set: ${say.grip}.` : '')
-      : `${say[kind] || 'Time for a set'}. It has been over ${ago(r.every)}.`;
-    out.push({ kind, title: r.title, body: again ? `Still due. ${text}` : text });
-  }
-  // Creatine: s.creatine = { date, taken, times, say } from the phone (doses taken today, doses the day holds, the
-  // dose text). A day the phone has not reported yet counts as none taken.
-  const c = RULES.creatine, cs = s.creatine;
-  if (cs && cs.times > 0 && L.hm < c.followTo && !quiet.has('creatine')) {
-    const taken = cs.date === L.date ? cs.taken || 0 : 0;
-    const dueAt = c.at.slice(0, cs.times).filter(t => L.hm >= t).length;   // doses whose time has come
-    if (taken < dueAt) {
-      const last = typeof sent.creatine === 'number' ? sent.creatine : 0;
-      const base = L.at(c.at[taken]);
-      const again = last >= base;
-      if (!again || now - last >= follow) {
-        const which = cs.times > 1 ? `Dose ${taken + 1} of ${cs.times}` : 'Today\u2019s dose';
-        out.push({ kind: 'creatine', title: c.title, body: `${again ? 'Still due. ' : ''}${which}, ${cs.say || 'creatine'}, with food. Tap Creatine on Today.` });
-      }
-    }
-  }
-  const w = RULES.weight;
-  if (L.hm >= w.from && s.weight !== L.date && !quiet.has('weight')) {
-    // Older records kept the date of the reminder instead of its time.
-    const last = typeof sent.weight === 'number' ? sent.weight : sent.weight === L.date ? L.at(w.from) : 0;
-    const today = last >= L.at('00:00');
-    if (!today) out.push({ kind: 'weight', title: w.title, body: 'Nothing logged today. Tap Weight on Today.' });
-    else if (L.hm >= w.followFrom && L.hm < w.followTo && now - last >= follow) out.push({ kind: 'weight', title: w.title, body: 'Still not logged today. Tap Weight on Today.' });
+    if (typeof sent[kind] === 'number' && sent[kind] > base) continue;   // already sent for this one
+    if (kind === 'pumps') { out.push({ kind, title: r.title, body: `${say.pumps || 'Time for a set'}.` }); continue; }
+    const first = lastAt < opened;
+    const parts = [weekend ? `${say.calf || 'Calf raises'}.` : say.left?.length ? `Ready: ${say.left.slice(0, 4).join(', ')}${say.left.length > 4 ? `, and ${say.left.length - 4} more` : ''}.` : 'Grip break.'];
+    if (say.missing?.length) parts.push(`Not logged: ${say.missing.join(', ')}.`);
+    out.push({ kind, title: first ? 'Start of the day' : 'An hour since your last set', body: parts.join(' ') });
   }
   return out;
 }

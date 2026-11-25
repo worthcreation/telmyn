@@ -1,6 +1,6 @@
-// Reminders: a nudge only when something is overdue, nothing when you are on track. The rules (grip hourly and ankle
-// pumps every 30 min on weekdays, calf raises hourly on weekends, weight from 6 am, and a follow-up every 15 min
-// while one goes unanswered) live in js/reminder-rules.js, shared with the Worker.
+// Reminders: two pushes, neither repeats (Ross, 2026-11-25). The Nudge, 60 min after the last action, lists what is
+// left and what is not logged; ankle pumps every 30 min on weekdays. The rules live in js/reminder-rules.js, shared
+// with the Worker.
 // Push (0.15): the Worker checks every minute and pushes when something is due, so alerts arrive with the app closed.
 // The phone only tells the Worker its push address, its time zone offset, when the last grip break, pumps, calf
 // raises and weight happened, and the amounts to show. Without push (not set up, or a phone that cannot), the same
@@ -10,6 +10,7 @@ import { state, onChange } from './state.js';
 import { planFor, dailyHabits, setsProgress } from './program/index.js';
 import { due } from './reminder-rules.js';
 import { gripBreaks, habitSets, takenGrams } from './log.js';
+import { missingToday } from './ui/breaks.js';
 import { API_BASE } from './config.js';
 import { SITE } from './site.js';
 import { now } from './clock.js';
@@ -46,6 +47,21 @@ function creatineState() {
   if (!x) return undefined;
   return { date: state.date, taken: Math.floor((takenGrams(state.day, state.events, x) || 0) / x.grams), times: x.times, say: x.amount };
 }
+// The last action for the Nudge: a finished break or block (grip breaks are blocks too) or a set of calf raises.
+// Ankle pumps do not count, or a Nudge would never come.
+function lastAction() {
+  const t = [...state.events.filter(e => e.type === 'break_done' || e.type === 'block_done').map(e => e.at), habitSets(state.events, 'calf_raises').pop()?.at]
+    .filter(Boolean).map(v => new Date(v).getTime());
+  return t.length ? Math.max(...t) : undefined;
+}
+// The breaks not done yet today (v1.3), in the day's order; v1.2 days name the next break only.
+function leftToday() {
+  const p = setsProgress(planFor(state.date), state.sets, state.events);
+  if (!p) return [];
+  if (!p.breaks) return p.next ? [p.next.label] : [];
+  const done = new Set(state.events.filter(e => e.type === 'break_done').map(e => e.break));
+  return planFor(state.date).blocks.find(b => b.id === 'sets').breaks.filter(b => !done.has(b.id)).map(b => b.label);
+}
 function lastTimes() {
   const ms = v => (v ? new Date(v).getTime() : undefined);
   const H = planFor(state.date).program.data.HABITS || {};
@@ -54,7 +70,8 @@ function lastTimes() {
     pumps: ms(habitSets(state.events, 'ankle_pumps').pop()?.at),
     calf: ms(habitSets(state.events, 'calf_raises').pop()?.at),
     weight: state.day.weight_lb !== null && state.day.weight_lb !== undefined ? state.date : undefined,
-    say: { pumps: H.ankle_pumps?.amount, calf: H.calf_raises?.amount, grip: setsProgress(planFor(state.date), state.sets)?.next?.label },
+    nudge: lastAction(),
+    say: { pumps: H.ankle_pumps?.amount, calf: H.calf_raises?.amount, left: leftToday(), missing: missingToday() },
     creatine: creatineState(),
     pause: pauseState(state.date),
   };

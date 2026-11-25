@@ -54,7 +54,7 @@ export function runBlock(block, opts = {}) {
     const t = lastTime[s.exercise], pick = t && sameSetLast(t.rows, s);
     return pick ? { ...pick, day: WEEKDAYS[weekday(t.date)] } : null;
   };
-  const resumeKey = `resume:${block.id}:${state.date}`;
+  const resumeKey = `resume:${block.id}${block.break ? `:${block.break}` : ''}:${state.date}`;
   const root = h('div', { class: 'runner', role: 'dialog', 'aria-label': block.name });
   const headEl = h('header', { class: 'runner-head' }), lanesEl = h('div', { class: 'lanes', 'aria-hidden': 'true' });
   const studyEl = h('section', { class: 'study' }), mainEl = h('main', { class: 'runner-main' }), footEl = h('footer', { class: 'runner-foot' });
@@ -267,7 +267,13 @@ export function runBlock(block, opts = {}) {
     exitLandscape();
     // Already counted at the cooldown: finishing or leaving the cooldown adds nothing more.
     if (type || counted) await db.setMeta(resumeKey, null);
-    if (!counted && type) await addEvent(type, { block: block.id, started_at: startedAt, done_at: now().toISOString(), palms: entry.palms || null });
+    if (!counted && type && block.break && type === 'block_done') {
+      // One break of the hourly sets (v1.3): it is done; the sets block is done once every break of the day is.
+      await addEvent('break_done', { block: block.id, break: block.break, started_at: startedAt, done_at: now().toISOString() });
+      const all = state.plan.blocks.find(b => b.id === block.id)?.breaks || [];
+      const done = new Set(state.events.filter(e => e.type === 'break_done').map(e => e.break));
+      if (all.length && all.every(b => done.has(b.id))) await addEvent('block_done', { block: block.id, started_at: startedAt, done_at: now().toISOString() });
+    } else if (!counted && type) await addEvent(type, { block: block.id, started_at: startedAt, done_at: now().toISOString(), palms: entry.palms || null });
     if (type === 'block_done') burst(innerWidth / 2, innerHeight * 0.45);
     root.classList.add('closing');
     setTimeout(() => { root.remove(); onExit?.(); }, 200);
@@ -302,6 +308,8 @@ export function runBlock(block, opts = {}) {
     // a set not done is entered as 0.
     const last = lastFor(s);
     if ((entry.value === undefined || entry.value === '') && (prev?.[field] ?? last?.[field]) != null) entry.value = String(prev?.[field] ?? last[field]);
+    // A superset move with no history starts at its target reps.
+    if ((entry.value === undefined || entry.value === '') && s.target != null) entry.value = String(s.target);
     const ghostEl = h('p', { class: 'ghost-vs' });
     const race = () => ghost(ghostEl, s, field, unit);
     const input = h('input', { class: 'num', type: 'number', inputmode: 'decimal', min: 0, 'aria-label': unit,
@@ -315,6 +323,8 @@ export function runBlock(block, opts = {}) {
       entry.mode = modeOf(s);
       kids.push(h('div', { class: 'seg' }, s.modes.map(m => h('button', { class: entry.mode === m ? 'on' : '', onclick: () => { entry.mode = m; render(); } }, m === 'full' ? 'Full range' : 'Negatives'))));
     }
+    // Moves near the right shoulder blade (pullovers, halos): skip this one if it pinches; logged, nothing saved.
+    if (s.pinch) kids.push(h('button', { class: 'chip behind', onclick: async () => { await addEvent('pinch_skip', { block: block.id, break: block.break || null, exercise: s.exercise, set_no: s.set_no || 1, side: s.side || null }); toast('Skipped for the pinch', null, 'Logged so we can watch it.'); advance(false); } }, 'Pinch: skip this move'));
     // Dumbbell exercises: the weight, starting where you last left it (today's last set, then your last session,
     // then the program's starting weight). 5 lb steps for the fixed dumbbells.
     if (weighted(s)) {
@@ -360,7 +370,7 @@ export function runBlock(block, opts = {}) {
     const unit = LOG[s.log][2];
     if (needsStart(s)) { btn.disabled = false; btn.textContent = 'Start'; return; }
     btn.disabled = empty;
-    btn.textContent = empty ? `Enter ${unit}` : (i === steps.length - 1 ? 'Finish block' : 'Save and next');
+    btn.textContent = empty ? `Enter ${unit}` : (i === steps.length - 1 ? (block.break ? 'Finish break' : 'Finish block') : 'Save and next');
   }
 
   function render() {
@@ -411,7 +421,7 @@ export function runBlock(block, opts = {}) {
     else if (s.kind === 'rest') primary = running ? h('button', { class: 'btn', onclick: next }, 'Skip rest') : h('button', { class: 'btn', onclick: resume }, 'Resume rest');
     else if (s.kind === 'timed' && !running) primary = h('button', { class: 'btn', onclick: () => { paused = false; runHold(s); } }, paused ? 'Resume' : 'Start');
     else if (s.kind === 'timed') primary = h('button', { class: 'btn next-btn', onclick: next }, isLast ? 'Finish block' : 'Done early');
-    else primary = h('button', { class: 'btn next-btn', onclick: () => (needsStart(s) ? runCycle(s) : next()) }, isLast ? 'Finish block' : (s.kind === 'set' ? 'Save and next' : 'Done'));
+    else primary = h('button', { class: 'btn next-btn', onclick: () => (needsStart(s) ? runCycle(s) : next()) }, isLast ? (block.break ? 'Finish break' : 'Finish block') : (s.kind === 'set' ? 'Save and next' : 'Done'));
     const secondary = cycling
       ? h('button', { class: 'btn ghost', disabled: true }, 'Back')
       : running

@@ -175,7 +175,21 @@ export function buildHandoff({ day, sets, events, fluids }) {
   };
   const legExs = ['bss', 'sl_rdl'].filter(ex => of(ex).length);
   const legLine = ex => (ex ? `${{ bss: 'Bulgarian split squats', sl_rdl: 'Single-leg RDL' }[ex]} | ${perLeg(of(ex))} (per leg)${lbText(of(ex))}` : '');
-  const sp = setsProgress(plan, sets);
+  const sp = setsProgress(plan, sets, events);
+  // Supersets (v1.3): each one done, every move's reps by round (a side is L and R), its weight, and any move skipped
+  // for the pinch.
+  const ssBreaks = (plan.blocks.find(b => b.id === 'sets')?.breaks || []).filter(b => b.superset);
+  const EX = plan.program.data.EXERCISES;
+  const ssText = ssBreaks.filter(b => events.some(e => e.type === 'break_done' && e.break === b.id) || events.some(e => e.type === 'pinch_skip' && e.break === b.id)).map(b => {
+    const moves = [...new Set(b.steps.filter(x => x.superset).map(x => x.exercise))].map(ex => {
+      const mine = sets.filter(x => x.exercise === ex).sort((a, c) => a.set_no - c.set_no || (a.side || '').localeCompare(c.side || ''));
+      const rounds = [...new Set(mine.map(x => x.set_no))].map(n => mine.filter(x => x.set_no === n).map(x => `${x.side || ''}${x.reps ?? x.sec ?? ''}`).join(' '));
+      const lb = mine.find(x => x.lb != null)?.lb;
+      const skipped = events.some(e => e.type === 'pinch_skip' && e.break === b.id && e.exercise === ex);
+      return `${EX[ex].name} ${rounds.join(' / ') || '-'}${lb != null ? ` @ ${lb} lb` : ''}${skipped ? ' (pinch skip)' : ''}`;
+    });
+    return `${b.label}: ${moves.join(', ')}`;
+  }).join('; ');
 
   const hourly = gripBreaks(events);
   const base = day.hourly_blocks_count || 0;
@@ -210,7 +224,8 @@ export function buildHandoff({ day, sets, events, fluids }) {
     `STRETCH: ${statusWord(blockStatus('stretch', events), day.stretch_status) || (offK('stretch') ? 'paused' : '')}`,
     `FAB_FIVE: ${statusWord(blockStatus('gates', events), day.fab_five_status) || (offK('gates') ? 'paused' : '')}`,
     `ROUTINE: ${plan.typeLabel} | ${routine ? statusWord(blockStatus(routine.id, events), day.routine_status) || 'pending' : hadRoutine && offK('routine') ? pausedWord : 'none'}`,
-    `  SETS: ${sp ? `${sp.done} of ${sp.total} | ${statusWord(blockStatus('sets', events)) || (sp.next ? `next ${sp.next.label}` : 'done')}` : offK('routine') && plan.program.data.BLOCKS.sets ? pausedWord : ''}`,
+    `  SETS: ${sp ? `${sp.done} of ${sp.total} | ${sp.breaks ? `${sp.breaksDone} of ${sp.breaks} breaks` : statusWord(blockStatus('sets', events)) || (sp.next ? `next ${sp.next.label}` : 'done')}` : offK('routine') && plan.program.data.BLOCKS.sets ? pausedWord : ''}`,
+    `  SUPERSETS: ${ssText}`,
     `  PULLUPS: ${pullLine(pulls[0])}`,
     `  MORE_PULLUPS: ${pullLine(pulls[1])}`,
     `  LEGS: ${legLine(legExs[0])}`,

@@ -10,7 +10,8 @@ import { gripBreaks } from './log.js';
 export const state = { date: null, plan: null, verse: null, day: null, events: [], sets: [], fluids: [] };
 
 const listeners = new Set();
-export const onChange = fn => listeners.add(fn);
+// Returns a function that stops listening.
+export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = () => listeners.forEach(fn => fn(state));
 
 export async function load(date) {
