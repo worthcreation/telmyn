@@ -15,6 +15,7 @@ Read this first in every build chat. One line per file: what it owns. Then "to c
 | ui/breaks.js | The Hourly sets screen (ready, resting, done, what is not logged), running one break, the in-app ready chime |
 | program/index.js | Which program is in effect, planFor(date) (blocks in order, day type, week and day counted from the first version), blockStatus, legHabit, dailyHabits (creatine, with the day's dose), setsProgress (sets done and the next hourly break) |
 | program/v1_1.js | Program v1.1 (to 2026-11-23): EXERCISES (videos, weights), BLOCKS (steps), DAY_TYPES, SCHEDULE, HABITS, TARGETS. Frozen |
+| program/v1_4.js | Program v1.4 (from 2026-11-30): S6 and S7, a video for every move, each superset's source post; the builders and everything else from v1.3 |
 | program/v1_3.js | Program v1.3 (from 2026-11-26): WEEK (each workday's breaks: hour, exercise or superset), SUPERSETS, the new moves in EXERCISES, MUSCLES and PULLS for the rest clock; the rest from v1.2 |
 | program/v1_2.js | Program v1.2 (from 2026-11-24): WEEK (each workday's hourly breaks: hour, exercise, sets), the sets block built from it (blockFor), set days in SCHEDULE; everything else from v1.1 |
 | program/steps.js | Step builders used by the program file (do, timed, rest, set, sets, sides, phase) |
@@ -44,7 +45,7 @@ Read this first in every build chat. One line per file: what it owns. Then "to c
 | runner.js | The block runner: one step per screen, timers, set logging, resume, cooldown |
 | video-block.js | A block that is a video (Fab Five) |
 | study-player.js | Study while you train: video (auto-next, resume), read, listen; videoRow |
-| media.js | The in-app video player for Watch buttons, landscape |
+| media.js | The in-app video player for Watch buttons (YouTube, Facebook, Instagram), landscape; sourceButton (a superset's original post) |
 | progress.js | This week: strip, bars, averages |
 | day.js | The Day log for one day, with arrows between days |
 | detail.js | Breakdowns (week or day, per area), the next-time tips from the progression rules, and the green "up" on sets that beat last time |
@@ -73,7 +74,8 @@ Read this first in every build chat. One line per file: what it owns. Then "to c
 | docs/ | PURPOSE (why), ARCHITECTURE (rules, data, release), CHANGELOG, this map |
 
 ## To change X, edit Y
-- A superset's moves, reps or rounds, or which breaks a weekday holds: program/v1_3.js SUPERSETS and WEEK
+- A superset's moves, reps, rounds, source post, or which breaks a weekday holds: program/v1_4.js SUPERSETS and WEEK
+- A move's video: program/v1_4.js EXERCISES (video, alt: one or a list)
 - How long muscles rest before a break is ready: readiness.js REST_MIN, PULL_REST_MIN; which muscles a move uses: program/v1_3.js MUSCLES
 - The Nudge or ankle pump alerts: reminder-rules.js
 - Which set goes in which hourly break, or how many sets a break holds: program/v1_2.js WEEK

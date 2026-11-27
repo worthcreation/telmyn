@@ -183,13 +183,13 @@ test('v1.2 cloud copy: two pulls and two leg exercises on one day print and read
   const sets = [S('chin_up', 1, 5, { mode: 'negative' }), S('neutral_pullup', 1, 4, { mode: 'negative' }),
     S('bss', 1, 10, { side: 'L', lb: 25 }), S('bss', 1, 10, { side: 'R', lb: 25 }), S('sl_rdl', 1, 9, { side: 'L', lb: 25 }), S('sl_rdl', 1, 8, { side: 'R', lb: 25 })];
   const out = buildHandoff({ day: blankDay(d), sets, events: [], fluids: [] });
-  for (const line of ['  PULLUPS: 5 | chin-up | negatives', '  MORE_PULLUPS: 4 | neutral | negatives', '  LEGS: Bulgarian split squats | 10 (per leg) | 25 lb', '  MORE_LEGS: Single-leg RDL | L9 R8 (per leg) | 25 lb', '  SETS: 0 of 7 | 0 of 6 breaks'])
+  for (const line of ['  PULLUPS: 5 | chin-up | negatives', '  MORE_PULLUPS: 4 | neutral | negatives', '  LEGS: Bulgarian split squats | 10 (per leg) | 25 lb', '  MORE_LEGS: Single-leg RDL | L9 R8 (per leg) | 25 lb', '  SETS: 0 of 9 | 0 of 7 breaks'])
     if (!out.includes(line)) throw new Error(`missing "${line}"`);
   const back = parseHandoff(out).sets;
   eq(['chin_up', 'neutral_pullup', 'bss', 'sl_rdl'].map(ex => back.filter(x => x.exercise === ex).length), [1, 1, 1, 2]);   // equal sides print as one number and read back as one
 });
-test('v1.3 from 2026-11-26: breaks in any order, every v1.1 single set kept or moved into a superset', () => {
-  eq([weekAndDay('2026-11-26'), weekAndDay('2026-11-25').version], [{ version: 'v1.3', week: 5, day: 31 }, 'v1.2']);
+test('v1.3 from 2026-11-26 (v1.4 from 11-30): breaks in any order, every v1.1 single set kept or moved into a superset', () => {
+  eq([weekAndDay('2026-11-26'), weekAndDay('2026-11-25').version, weekAndDay('2026-11-30')], [{ version: 'v1.3', week: 5, day: 31 }, 'v1.2', { version: 'v1.4', week: 6, day: 35 }]);
   const n = {};
   for (const d of ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'])
     for (const b of planFor(d).blocks.find(x => x.id === 'sets').breaks) for (const st of b.steps) if (st.kind === 'set' && st.phase !== 'Warm-up') (n[st.exercise] ||= new Set()).add(`${d}:${b.id}:${st.set_no}`);
@@ -198,7 +198,7 @@ test('v1.3 from 2026-11-26: breaks in any order, every v1.1 single set kept or m
   eq([c('chin_up'), c('neutral_pullup'), c('pushup'), c('paused_pushup'), c('bss'), c('sl_rdl'), c('magnet_curl'), c('windmills'), c('sa_row')], [3, 3, 3, 3, 3, 3, 5, 4, 2]);
   eq([c('wide_close_squat') + c('squat_front_raise') >= 3, c('squat_curl_pullover') >= 2, c('sa_row') + c('ss_row') >= 3], [true, true, true]);
   const mon = planFor('2026-11-30').blocks.find(x => x.id === 'sets');
-  eq(mon.breaks.map(b => b.label), ['Chin-up negatives', 'Push-ups', 'Split squats', 'S2 Back and arms', 'Split squats', 'Windmills x2', 'S4 Control']);
+  eq(mon.breaks.map(b => b.label), ['Chin-up negatives', 'Push-ups', 'Split squats', 'S2 Back and arms', 'S7 Back and hips', 'Split squats', 'Windmills x2', 'S4 Control']);
   eq([mon.breaks[0].pull, mon.breaks[3].pull, mon.breaks[1].pull, mon.breaks.every(b => b.steps.at(-1).grip)], [true, true, false, true]);
   eq(mon.breaks[3].steps.filter(x => x.pinch).length, 2);   // squat curl to pullover, both rounds
 });
@@ -206,24 +206,36 @@ test('v1.3 rest clock: same muscles 3 min, pulls 5; done breaks leave the board'
   const p = planFor('2026-11-30'), T = s => Date.parse(`2026-11-30T${s}:00`);
   const ev = (at, x) => ({ type: 'break_done', block: 'sets', break: x, at: new Date(T(at)).toISOString() });
   const fresh = board(p, [], T('08:00'));
-  eq([fresh.ready.length, fresh.resting.length, fresh.done.length], [7, 0, 0]);
+  eq([fresh.ready.length, fresh.resting.length, fresh.done.length], [8, 0, 0]);
   const b = board(p, [ev('10:00', 'bss-2')], T('10:01'));
-  eq([b.done.map(x => x.id), b.resting.map(x => x.id), b.ready.map(x => x.id).includes('pushup-1')], [['bss-2'], ['bss-4', 's2-3'], true]);
+  eq([b.done.map(x => x.id), b.resting.map(x => x.id), b.ready.map(x => x.id).includes('pushup-1')], [['bss-2'], ['bss-5', 's2-3'], true]);
   eq(b.resting[0].holds, ['quads', 'glutes']);
   const grip = { type: 'block_done', block: 'hourly', at: new Date(T('10:00')).toISOString() };
   const g = board(p, [grip], T('10:04'));   // grip 4 min ago: pulls wait 5, windmills (3) are ready
-  eq([g.resting.map(x => x.id).includes('chin_up-0'), g.ready.map(x => x.id).includes('windmills-5')], [true, true]);
+  eq([g.resting.map(x => x.id).includes('chin_up-0'), g.ready.map(x => x.id).includes('windmills-6')], [true, true]);
   eq(board(p, [grip], T('10:05')).resting.length, 0);
 });
 test('v1.3 sets progress and the supersets line in the cloud copy', () => {
   const d = '2026-11-30', p = planFor(d);
   const events = [{ type: 'break_done', block: 'sets', break: 's2-3', at: `${d}T11:00:00` }, { type: 'pinch_skip', block: 'sets', break: 's2-3', exercise: 'squat_curl_pullover', set_no: 2 }];
-  eq(setsProgress(p, [], events), { done: 2, total: 10, breaksDone: 1, breaks: 7, next: p.blocks.find(b => b.id === 'sets').breaks[0] });
+  eq(setsProgress(p, [], events), { done: 2, total: 13, breaksDone: 1, breaks: 8, next: p.blocks.find(b => b.id === 'sets').breaks[0] });
   const S = (exercise, set_no, reps, o = {}) => ({ date: d, exercise, set_no, reps, block: 'sets', ...o });
   const sets = [S('ss_row', 1, 8, { side: 'L', lb: 25 }), S('ss_row', 1, 8, { side: 'R', lb: 25 }), S('squat_curl_pullover', 1, 10, { lb: 20 })];
   const out = buildHandoff({ day: blankDay(d), sets, events, fluids: [] });
-  for (const line of ['  SETS: 2 of 10 | 1 of 7 breaks', '  SUPERSETS: S2 Back and arms: Single-arm row L8 R8 @ 25 lb, Squat curl to pullover 10 @ 20 lb (pinch skip), Single-leg RDL row - '])
+  for (const line of ['  SETS: 2 of 13 | 1 of 8 breaks', '  SUPERSETS: S2 Back and arms: Single-arm row L8 R8 @ 25 lb, Squat curl to pullover 10 @ 20 lb (pinch skip), Single-leg RDL row - '])
     if (!out.includes(line.trimEnd())) throw new Error(`missing "${line}"`);
+});
+test('v1.4 from 2026-11-30: S6 Tue and Fri 15:00, S7 Mon 12:00 and Wed 14:00, sources on every superset move', () => {
+  const br = d => planFor(d).blocks.find(x => x.id === 'sets').breaks;
+  eq(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-04'].map(d => br(d).filter(b => /^s[67]-/.test(b.id)).map(b => `${b.hour} ${b.label}`)),
+    [['12:00 S7 Back and hips'], ['15:00 S6 Shoulder control'], ['14:00 S7 Back and hips'], ['15:00 S6 Shoulder control']]);
+  eq(planFor('2026-11-27').blocks.find(x => x.id === 'sets').breaks.some(b => /^s6/.test(b.id)), false);   // v1.3 days unchanged
+  const s6 = br('2026-12-01').find(b => b.key === 's6'), s7 = br('2026-11-30').find(b => b.key === 's7');
+  const work = b => b.steps.filter(x => x.kind === 'set' && x.phase !== 'Warm-up');
+  eq([work(s6).length, work(s6).every(x => x.pinch), s6.sets, work(s7).length, s7.steps.filter(x => x.kind === 'rest').map(x => x.text)],
+    [8, true, 2, 3, ['Rest 60 sec, then round 2', 'Rest 60 sec, then round 3']]);
+  for (const d of ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'])
+    for (const b of br(d).filter(x => x.superset)) for (const st of work(b)) if (!st.source?.length) throw new Error(`no source: ${b.label} ${st.text}`);
 });
 test('Strength day keeps hangs after the routine', () => eq(planFor('2026-11-02').blocks.map(b => b.id), ['stretch', 'gates', 'strength_a', 'hangs', 'evening_legs']));
 test('every v1.1 step has a cue except rests, palms choice and curls without cues', () => {
@@ -551,8 +563,12 @@ if (typeof document !== 'undefined') {
   // Every Watch video in the library must play in the app (YouTube or Facebook), and nothing opens another site.
   const { parseVideo } = await import('../js/ui/media.js');
   const { EXERCISES } = await import('../js/program/v1_1.js');
-  const urls = Object.values(EXERCISES).flatMap(e => [e.video, e.alt?.video]).filter(Boolean);
-  const bad = urls.filter(u => !parseVideo(u));
+  const { EXERCISES: EX14, SUPERSETS: SS14 } = await import('../js/program/v1_4.js');
+  const vids = E => Object.values(E).flatMap(e => [e.video, ...[].concat(e.alt || []).map(a => a.video)]).filter(Boolean);
+  const urls = [...vids(EXERCISES), ...vids(EX14), ...Object.values(SS14).flatMap(x => x.source.map(y => y.url))];
+  // v1.4: every move has a video, none is a Short (Shorts never play in the app), magnet curls excepted (Ross).
+  const bad = [...urls.filter(u => !parseVideo(u)), ...vids(EX14).filter(u => u.includes('/shorts/') && !/r80W32kushY/.test(u)),
+    ...Object.entries(EX14).filter(([k, e]) => e.superset && !e.video).map(([k]) => `${k}: no video`)];
   results.push(['every Watch video plays in the app', !bad.length, bad.join(', ')]);
   if (bad.length) failed.push(results[results.length - 1]);
   const fv = parseVideo('https://www.youtube.com/watch?v=mLVLLGUbyfU&t=36s');
@@ -560,7 +576,8 @@ if (typeof document !== 'undefined') {
   if (!(fv?.id === 'mLVLLGUbyfU' && fv.start === 36)) failed.push(results[results.length - 1]);
   const { readdirSync } = await import('fs');
   const jsFiles = ['js', 'js/ui', 'js/program'].flatMap(d => readdirSync(new URL(`../${d}/`, import.meta.url)).filter(f => f.endsWith('.js')).map(f => `${d}/${f}`));
-  const ext = jsFiles.filter(f => /target:\s*'_blank'/.test(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
+  // One exception (Ross, 2026-11-27): a Facebook source post, which refuses to embed, opens in Facebook (media.js sourceButton).
+  const ext = jsFiles.filter(f => /target:\s*'_blank'/.test(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/export const sourceButton[\s\S]*?\n};\n/, '')));
   results.push(['no links open another site', !ext.length, ext.join(', ')]);
   if (ext.length) failed.push(results[results.length - 1]);
   // Every module the app imports must be in the offline cache list, or the app breaks offline.

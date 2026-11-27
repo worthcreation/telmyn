@@ -2,6 +2,7 @@
 import * as v1_1 from './v1_1.js';
 import * as v1_2 from './v1_2.js';
 import * as v1_3 from './v1_3.js';
+import * as v1_4 from './v1_4.js';
 import { weekday, daysBetween, weekStart } from '../clock.js';
 import { RULES, onDay } from '../reminder-rules.js';
 import { pauseFor } from '../pause.js';
@@ -12,6 +13,8 @@ export const PROGRAMS = [
   { version: 'v1.2', effective: '2026-11-24', data: v1_2 },
   // Breaks in any order, supersets, a rest clock per muscle (Ross, 2026-11-25).
   { version: 'v1.3', effective: '2026-11-26', data: v1_3 },
+  // S6 Shoulder control, S7 Back and hips, a video for every move, the source posts (Ross, 2026-11-27).
+  { version: 'v1.4', effective: '2026-11-30', data: v1_4 },
 ];
 
 export function programFor(iso) {

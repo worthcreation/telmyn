@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.37.0 (2026-11-27)
+Program v1.4 from Mon 2026-11-30 (Ross, 2026-11-27).
+- S6 Shoulder control (Get Gymnast Fit, Bodyfit76): prone Y 3 lb, prone T and W 5 lb, Superman W pull; 2 rounds,
+  2 sec at the top, Pinch: skip on every move. Tue and Fri 15:00.
+- S7 Back and hips (Daniel Palicuk): Jefferson curl combo (Jefferson curl, rotational press, triceps extension as
+  one rep), 10 lb, 3 rounds of 8, 60 sec between. Mon 12:00 and Wed 14:00.
+- A Watch video on every superset move and regular videos for the single sets in place of the library Shorts, which
+  never play in the app. All checked to allow playing in apps. Magnet curls stay without one (Ross).
+- An exercise can have more than one extra video (S7: one per part of the rep).
+- From (source post) on every superset move: Instagram plays in the app (Instagram's embed); Facebook reels refuse
+  to embed, so those open in Facebook, marked with ↗. The one exception to "nothing opens another site".
+- v1.3's superset builders take a version's tables (v1.3's own output unchanged).
+
 ## 0.36.0 (2026-11-25)
 Program v1.3 from Thu 2026-11-26 (Ross, 2026-11-25). The hourly sets become breaks you pick in any order. Hourly
 sets opens its own screen: anything not logged yet (weight, creatine), then Ready now, Resting (a live countdown and

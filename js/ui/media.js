@@ -16,6 +16,9 @@ export function parseVideo(url) {
     }
     if (u.hostname === 'youtu.be') return { kind: 'yt', id: u.pathname.slice(1), start: t };
     if (/facebook\.com$/.test(u.hostname.replace(/^www\.|^m\./, ''))) return { kind: 'fb', url };
+    // Instagram posts and reels play through Instagram's own embed (tested 2026-11-27).
+    const ig = /instagram\.com$/.test(u.hostname.replace(/^www\./, '')) && u.pathname.match(/^\/(p|reel)\/([\w-]+)/);
+    if (ig) return { kind: 'ig', path: `${ig[1]}/${ig[2]}`, vertical: true };
   } catch { /* not a URL */ }
   return null;
 }
@@ -51,6 +54,15 @@ export const watchButton = (label, url, hooks = {}, title = label, pick = null) 
 };
 
 
+// Where a superset came from: the original post. Instagram plays in the app. Facebook reels refuse to embed
+// (music rights; every one tested 2026-11-27 did), so a Facebook source opens in Facebook, marked with ↗.
+export const sourceButton = (src, hooks = {}) => {
+  const v = parseVideo(src.url);
+  if (v?.kind === 'ig') return h('button', { class: 'chip pill', onclick: () => playVideo(src.url, `From ${src.who}`, hooks) },
+    h('span', { class: 'wc-i', 'aria-hidden': 'true' }, '▶'), `From ${src.who}`);
+  return h('a', { class: 'chip pill', href: src.url, target: '_blank', rel: 'noopener' }, `From ${src.who} ↗`);
+};
+
 // Full-screen player over whatever is open. Only ✕, the title and the landscape switch sit on top of the video.
 export async function playVideo(url, title = 'Video', { onOpen, onClose, pick = null } = {}) {
   const v = parseVideo(url);
@@ -75,6 +87,10 @@ export async function playVideo(url, title = 'Video', { onOpen, onClose, pick = 
   addEventListener('popstate', onPop);
 
   let player = null;
+  if (v.kind === 'ig') {
+    slot.replaceWith(h('iframe', { class: 'vb-frame', src: `https://www.instagram.com/${v.path}/embed/`, allow: 'autoplay; encrypted-media; fullscreen', allowfullscreen: true, title }));
+    return;
+  }
   if (v.kind === 'fb') {
     slot.replaceWith(h('iframe', { class: 'vb-frame', src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(v.url)}&show_text=false&autoplay=true`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true, title }));
     return;

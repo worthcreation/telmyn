@@ -76,6 +76,7 @@ a { color: var(--lane); }
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-btn); color: var(--ink); font-weight: 600; font-size: var(--fs-small); white-space: nowrap; }
 .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .chip.pill { border-radius: var(--r-pill); min-height: var(--h-ctrl-sm); padding: 0 var(--s4); }
+a.chip { color: inherit; text-decoration: none; }   /* a source post that opens in Facebook */
 .chip.raised { border-width: 2px; transition: transform .08s; }
 .chip:active { transform: scale(var(--press)); background: color-mix(in srgb, var(--ink) 8%, var(--surface)); }
 .chip .wc-i { font-size: var(--fs-micro); opacity: .8; }

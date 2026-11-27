@@ -13,7 +13,7 @@ import { lastSessionOf, sameSetLast, versusLast, stepApplies } from '../log.js';
 import { studyPlayer } from './study-player.js';
 import { DAILY_VIDEO } from '../config.js';
 import { runVideoBlock } from './video-block.js';
-import { watchButton, exitLandscape } from './media.js';
+import { watchButton, sourceButton, exitLandscape } from './media.js';
 
 let wakeLock = null;
 const lockScreen = async () => { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ } };
@@ -292,12 +292,16 @@ export function runBlock(block, opts = {}) {
   function videoLinks(s) {
     const exKey = EXERCISES[s.exercise] ? s.exercise : (i === 0 && block.video ? block.video : null);
     const ex = exKey ? EXERCISES[exKey] : null;
-    if (!ex?.video) return null;
+    const src = s.source || [];
+    if (!ex?.video && !src.length) return null;
     // Watching a demo pauses any running timer; it stays paused until you resume.
     const hooks = { onOpen: () => { if (timer && timer.kind !== 'countup' && timer.kind !== 'cycle') pause(); study.hold(); } };
+    // alt: one extra video or a list (v1.4's S7 has one per part of the rep). The first keeps its old pick key.
+    const alts = [].concat(ex?.alt || []);
     return h('div', { class: 'links' },
-      watchButton('Watch', ex.video, hooks, ex.name, { key: exKey, query: `${ex.name} exercise form tutorial` }),
-      ex.alt ? watchButton(ex.alt.label, ex.alt.video, hooks, `${ex.name}: ${ex.alt.label}`, { key: `${exKey}:alt`, query: `${ex.name} ${ex.alt.label} tutorial` }) : null);
+      ex?.video ? watchButton('Watch', ex.video, hooks, ex.name, { key: exKey, query: `${ex.name} exercise form tutorial` }) : null,
+      ...alts.map((a, k) => watchButton(a.label, a.video, hooks, `${ex.name}: ${a.label}`, { key: `${exKey}:alt${k ? k + 1 : ''}`, query: `${ex.name} ${a.label} tutorial` })),
+      ...src.map(x => sourceButton(x, hooks)));
   }
 
   function stepper(s) {

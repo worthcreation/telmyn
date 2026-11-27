@@ -97,6 +97,8 @@ WARM.neutral_pullup = WARM.chin_up;
 WARM.paused_pushup = WARM.pushup;
 const GRIP = { kind: 'do', text: 'Grip break: 15 squeezes each hand, calf raise with each', grip: true, cue: 'Arms extended. 5 sec hold at the end of each hand; recite the verse.' };
 
+// The builders take the version's tables, so a later version reuses them with its own (v1.4). Defaults: v1.3's.
+const V13 = () => ({ EXERCISES, SUPERSETS, WEEK, MUSCLES, PULLS, PINCH, WARM });
 function singleSteps(ex, n) {
   const name = BASE[ex].name + SAYS[ex], base = keep(FROM[ex]), side = SIDES[ex], out = [];
   for (let j = 1; j <= n; j++) {
@@ -110,49 +112,52 @@ function singleSteps(ex, n) {
   }
   return out;
 }
-function supersetSteps(ss) {
+function supersetSteps(ss, T) {
   const out = [];
   for (let r = 1; r <= ss.rounds; r++) {
     for (const [ex, amt, sided] of ss.moves) {
-      const name = EXERCISES[ex].name, tag = `round ${r} of ${ss.rounds}`, pinch = PINCH.has(ex) || undefined;
-      if (amt?.sec) out.push(step.timed(`${name}, ${amt.sec} sec, ${tag}`, amt.sec, { exercise: ex, set_no: r, superset: true }));
+      const name = T.EXERCISES[ex].name, tag = `round ${r} of ${ss.rounds}`, pinch = T.PINCH.has(ex) || undefined;
+      // Where the superset came from (v1.4): the original post, shown under the move's own video.
+      const source = ss.source;
+      if (amt?.sec) out.push(step.timed(`${name}, ${amt.sec} sec, ${tag}`, amt.sec, { exercise: ex, set_no: r, superset: true, source }));
       else if (sided) {
-        out.push(step.set(ex, `${name} x${amt}, left, ${tag}`, { side: 'L', set_no: r, target: amt, superset: true, pinch }));
-        out.push(step.set(ex, `${name} x${amt}, right, ${tag}`, { side: 'R', set_no: r, target: amt, superset: true, pinch }));
-      } else out.push(step.set(ex, `${name} x${amt}, ${tag}`, { set_no: r, target: amt, superset: true, pinch }));
+        out.push(step.set(ex, `${name} x${amt}, left, ${tag}`, { side: 'L', set_no: r, target: amt, superset: true, pinch, source }));
+        out.push(step.set(ex, `${name} x${amt}, right, ${tag}`, { side: 'R', set_no: r, target: amt, superset: true, pinch, source }));
+      } else out.push(step.set(ex, `${name} x${amt}, ${tag}`, { set_no: r, target: amt, superset: true, pinch, source }));
     }
-    if (r < ss.rounds) out.push(step.rest(30, 'Rest 30 sec, then round 2'));
+    if (r < ss.rounds) out.push(step.rest(ss.rest || 30, `Rest ${ss.rest || 30} sec, then round ${r + 1}`));
   }
   return out;
 }
 
 // The day's breaks. Each: id, hour (a suggestion), label, what it holds, the muscles it uses, pull, how many sets
 // it counts (a superset counts its rounds), and its steps (warm-up, the work, the grip break).
-function breaks(wd) {
-  return (WEEK[wd] || []).map(([hour, key, n], k) => {
-    const ss = SUPERSETS[key];
+function breaks(wd, T) {
+  return (T.WEEK[wd] || []).map(([hour, key, n], k) => {
+    const ss = T.SUPERSETS[key];
     const exs = ss ? ss.moves.map(m => m[0]) : [key];
     return {
       id: `${key}-${k}`, hour: `${String(hour).padStart(2, '0')}:00`, key,
       label: ss ? ss.label : `${SHORT[key]}${n > 1 ? ` x${n}` : ''}`,
-      detail: ss ? `${ss.moves.map(m => EXERCISES[m[0]].name).join(', ')} · ${ss.rounds} rounds` : `${BASE[key].weight_lb ? `${BASE[key].weight_lb} lb` : 'bodyweight'}`,
-      muscles: [...new Set(exs.flatMap(e => MUSCLES[e] || []))],
-      pull: exs.some(e => PULLS.has(e)),
+      detail: ss ? `${ss.moves.map(m => T.EXERCISES[m[0]].name).join(', ')} · ${ss.rounds} rounds` : `${BASE[key].weight_lb ? `${BASE[key].weight_lb} lb` : 'bodyweight'}`,
+      muscles: [...new Set(exs.flatMap(e => T.MUSCLES[e] || []))],
+      pull: exs.some(e => T.PULLS.has(e)),
       superset: !!ss,
       sets: ss ? ss.rounds : n,
-      steps: [...phase('Warm-up', WARM[key] || []), ...(ss ? supersetSteps(ss) : singleSteps(key, n)), { ...GRIP }],
+      steps: [...phase('Warm-up', T.WARM[key] || []), ...(ss ? supersetSteps(ss, T) : singleSteps(key, n)), { ...GRIP }],
     };
   });
 }
 
-function build(wd) {
-  const list = breaks(wd);
+export function build(wd, T = V13()) {
+  const list = breaks(wd, T);
   const sets = list.reduce((a, b) => a + b.sets, 0);
   return { name: 'Hourly sets', summary: `${list.length} breaks, any order`, minutes: 3, xpSkills: ['strength', 'grip'], breaks: list, steps: list.flatMap(b => b.steps), sets };
 }
 export function blockFor(id, wd) { return id === 'sets' ? build(wd) : null; }
 
 export const BLOCKS = { ...v12.BLOCKS, sets: { ...build(1), steps: [1, 2, 3, 4, 5].flatMap(wd => build(wd).steps) } };
+export { PINCH, WARM };
 export const DAY_TYPES = v12.DAY_TYPES;
 export const SCHEDULE = v12.SCHEDULE;
 export const DEFAULT_TIMING = v12.DEFAULT_TIMING;
