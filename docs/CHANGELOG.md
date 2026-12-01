@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.40.0 (2026-12-01)
+Dumbbell versions of the kettlebell moves, and Add gear (Ross, 2026-12-01). Part of v1.5, from 2026-12-02.
+- S8 Power (Frameofdavid, benjamindmueller, fit___dad), Tue 11:00: thruster 10, swing 15, high pull 8 each arm,
+  clean and reverse lunge 6 each leg. S9 Carry and press (CarlItó), Fri 12:00: clean 5 each arm, overhead press 5
+  each arm, suitcase carry 30 sec each side, goblet squat 10. 2 rounds; every move starts at 20 lb; overhead moves
+  have Pinch: skip.
+- Gear tab: + Add gear (kettlebell, dumbbell, gripper, band, mat, other; weight in lb or kg; a name; from a date).
+  Added items show on the Gear tab and can be removed. Stored on the phone (meta 'gear', js/gear.js); the cloud
+  copy has a GEAR line.
+- S10 Kettlebell (Frameofdavid), Wed 16:00, 3 rounds, 60 sec rest: thruster, clock swing, high pull, belt chop swing.
+  Only from the day a kettlebell is added, starting at its weight (planFor passes the date to blockFor).
+- A timed superset move can be done each side (the suitcase carry). Short screens hide the gear rules so the list fits.
+
 ## 0.39.0 (2026-12-01)
 Superset sides, part of v1.5 from 2026-12-02 (Ross, 2026-12-01). Each two-sided move names its sides in the step
 (left leg back, left arm, standing on left, left hand) and its cue says once what L/R means. Cross-body lunges log

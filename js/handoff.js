@@ -5,6 +5,7 @@ import { cleanNumber, blankDay } from './schema.js';
 import { fluidTotals, rowTotals, gripBreaks, habitSets, doneEvent, takenGrams } from './log.js';
 import { planFor, blockStatus, dailyHabits, setsProgress } from './program/index.js';
 import { pauseName } from './pause.js';
+import { gearLine } from './gear.js';
 import { verseFor } from './verses.js';
 
 const KEY = /^\s*([A-Z][A-Z_ ]*[A-Z]):\s?(.*)$/;
@@ -220,6 +221,7 @@ export function buildHandoff({ day, sets, events, fluids }) {
     `STATUS: ${v(day.day_status) || (day.date && day.date < isoDate() ? 'day complete' : 'day in progress')}`,
     `PROGRAM: ${plan.version} | Week ${plan.week}, Day ${plan.day} | ${plan.typeLabel}`,
     `SLEEP: bed ${v(day.bed_time)} | wake ${v(day.wake_time)}`,
+    `GEAR: ${gearLine(day.date)}`,   // gear added on the phone (gear.js)
     `WEIGHT_LB: ${v(day.weight_lb)}`,
     `STRETCH: ${statusWord(blockStatus('stretch', events), day.stretch_status) || (offK('stretch') ? 'paused' : '')}`,
     `FAB_FIVE: ${statusWord(blockStatus('gates', events), day.fab_five_status) || (offK('gates') ? 'paused' : '')}`,

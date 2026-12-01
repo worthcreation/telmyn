@@ -334,7 +334,7 @@ export function runBlock(block, opts = {}) {
     // Dumbbell exercises: the weight, starting where you last left it (today's last set, then your last session,
     // then the program's starting weight). 5 lb steps for the fixed dumbbells.
     if (weighted(s)) {
-      entry.lb ??= prev?.lb ?? last?.lb ?? EXERCISES[s.exercise].weight_lb;
+      entry.lb ??= prev?.lb ?? last?.lb ?? s.weight_lb ?? EXERCISES[s.exercise].weight_lb;   // s.weight_lb: a kettlebell step, at the bell's weight (v1.5)
       const wt = h('b', {}, `${entry.lb} lb`);
       const nudge = d => () => { entry.lb = Math.max(0, entry.lb + d); wt.textContent = `${entry.lb} lb`; race(); };
       kids.push(h('div', { class: 'weight-row' },

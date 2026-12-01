@@ -58,7 +58,7 @@ export function planFor(iso) {
 
   const blocks = order.filter(id => !paused(id)).map(id => ({
     id,
-    ...(p.data.blockFor?.(id, wd) || BLOCKS[id]),
+    ...(p.data.blockFor?.(id, wd, iso) || BLOCKS[id]),
     mode: timing[id]?.mode || 'open',
     time: timing[id]?.time || null,
   }));

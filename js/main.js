@@ -9,6 +9,7 @@ import { startReminders } from './remind.js';
 import { watchReady } from './ui/breaks.js';
 import { startSync, takeLinkKey, setSyncKey } from './sync.js';
 import { loadPauses } from './pause.js';
+import { loadGear } from './gear.js';
 
 const root = document.getElementById('app');
 
@@ -48,6 +49,7 @@ async function boot() {
   navigator.storage?.persist?.();
   await loadPicks();
   await loadPauses();
+  await loadGear();
   onChange(() => { if (!document.querySelector('.layer .log-form')) renderShell(root); });
   startShell(root);
   await load(isoDate());

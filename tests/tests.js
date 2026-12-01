@@ -183,7 +183,7 @@ test('v1.2 cloud copy: two pulls and two leg exercises on one day print and read
   const sets = [S('chin_up', 1, 5, { mode: 'negative' }), S('neutral_pullup', 1, 4, { mode: 'negative' }),
     S('bss', 1, 10, { side: 'L', lb: 25 }), S('bss', 1, 10, { side: 'R', lb: 25 }), S('sl_rdl', 1, 9, { side: 'L', lb: 25 }), S('sl_rdl', 1, 8, { side: 'R', lb: 25 })];
   const out = buildHandoff({ day: blankDay(d), sets, events: [], fluids: [] });
-  for (const line of ['  PULLUPS: 5 | chin-up | negatives', '  MORE_PULLUPS: 4 | neutral | negatives', '  LEGS: Bulgarian split squats | 10 (per leg) | 25 lb', '  MORE_LEGS: Single-leg RDL | L9 R8 (per leg) | 25 lb', '  SETS: 0 of 9 | 0 of 7 breaks'])
+  for (const line of ['  PULLUPS: 5 | chin-up | negatives', '  MORE_PULLUPS: 4 | neutral | negatives', '  LEGS: Bulgarian split squats | 10 (per leg) | 25 lb', '  MORE_LEGS: Single-leg RDL | L9 R8 (per leg) | 25 lb', '  SETS: 0 of 11 | 0 of 8 breaks'])
     if (!out.includes(line)) throw new Error(`missing "${line}"`);
   const back = parseHandoff(out).sets;
   eq(['chin_up', 'neutral_pullup', 'bss', 'sl_rdl'].map(ex => back.filter(x => x.exercise === ex).length), [1, 1, 1, 2]);   // equal sides print as one number and read back as one
@@ -254,6 +254,19 @@ test('v1.5: superset sides say what L and R mean; cross-body lunges log each leg
   const t = s3.steps.filter(x => x.kind === 'set' && /V-sit|Cross-body/.test(x.text)).map(x => `${x.text}|${x.side || ''}`);
   eq(t.slice(0, 3), ['V-sit halos x10, left knee bent, round 1 of 2|', 'Cross-body lunges x5, left leg back, round 1 of 2|L', 'Cross-body lunges x5, right leg back, round 1 of 2|R']);
   eq(t[3], 'V-sit halos x10, right knee bent, round 2 of 2|');
+});
+test('v1.5: S8 Tue 11:00, S9 Fri 12:00, 20 lb; S10 only from the day a kettlebell is added, at its weight', async () => {
+  const { setGear } = await import('../js/gear.js');
+  const br = d => planFor(d).blocks.find(b => b.id === 'sets').breaks;
+  const at = (d, key) => br(d).find(x => x.key === key);
+  try {
+    eq([at('2026-12-08', 's8')?.hour, at('2026-12-04', 's9')?.hour, at('2026-12-09', 's10')], ['11:00', '12:00', undefined]);
+    const carry = at('2026-12-04', 's9').steps.filter(x => x.exercise === 'suitcase_carry').map(x => `${x.kind} ${x.sec} ${x.side}`);
+    eq(carry, ['timed 30 L', 'timed 30 R', 'timed 30 L', 'timed 30 R']);
+    setGear([{ id: 'g1', kind: 'kettlebell', lb: 35, from: '2026-12-09' }]);
+    const s10 = at('2026-12-09', 's10');
+    eq([at('2026-12-02', 's10'), s10.hour, s10.steps.filter(x => x.kind === 'set').every(x => x.weight_lb === 35), s10.steps.filter(x => x.kind === 'rest').length], [undefined, '16:00', true, 2]);
+  } finally { setGear([]); }
 });
 test('v1.5: a break skips warm-up moves for regions worked in the last 15 min', () => {
   const p = planFor('2026-12-02'), br = p.blocks.find(b => b.id === 'sets').breaks;

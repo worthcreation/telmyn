@@ -258,7 +258,12 @@ details.dl-row[open] > .dl-sum::after { transform: rotate(90deg); }
 .progress-hint { text-align: center; }
 
 /* ===== Gear ===== */
-.gear { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--gap-v); }
+.gear { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--gap-v); overflow-y: auto; scrollbar-width: none; }
+.gear::-webkit-scrollbar { display: none; }
+.gear-more .gear-head { align-items: center; }
+.gear-item { font-size: var(--fs-small); padding: 1px var(--s2); border-radius: var(--r-pill); border: 1px solid var(--ok); background: none; color: var(--ink); }
+.seg.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+.seg.grid3 button { padding: var(--s2) var(--s1); }
 .gear-card { flex: 1 1 auto; align-content: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-btn); padding: clamp(4px, .8vh, 8px) var(--s3); display: grid; gap: 2px; }
 .gear-head { display: flex; justify-content: space-between; align-items: baseline; }
 .gear-name { font: 700 var(--fs-lead)/var(--lh-tight) var(--font-display); }
@@ -603,8 +608,8 @@ button.vs-word { background: none; border: 0; padding: 0; color: inherit; text-a
   .ring-n { padding-top: 12px; }
   .next-sum, .next-then, .progress-hint { display: none; }
   .tile { padding: var(--s1) var(--s2); }
-  .gear-rule { font-size: var(--fs-caption); }
 }
+@media (max-height: 880px) { .gear-rule { display: none; } }   /* the gear list fits; the rules show on taller phones */
 @media (max-height: 680px) {
   .closed-summary { padding: 2px 0; }
   .verse-card { min-height: 96px; padding: var(--s2) var(--s3); gap: var(--s1); }
@@ -651,7 +656,8 @@ button.vs-word { background: none; border: 0; padding: 0; color: inherit; text-a
   .view-progress .avg { grid-column: 1; grid-row: 3; align-self: end; }
   .view-progress .stats { grid-column: 2; grid-row: 1 / 4; }
   .view-gear .top { grid-column: 1 / -1; }
-  .view-gear .gear { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+  .view-gear .gear { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr; }   /* five cards in two rows */
+  .gear-more .gear-use { display: none; }
   .view-me .top { grid-column: 1; }
   .view-me .me { grid-column: 2; grid-row: 1 / span 2; }
   .layer.full .layer-panel { padding-left: max(var(--s4), env(safe-area-inset-left, 0px)); padding-right: max(var(--s4), env(safe-area-inset-right, 0px)); }

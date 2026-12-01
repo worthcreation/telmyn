@@ -124,7 +124,10 @@ function supersetSteps(ss, T) {
       const [L, R] = T.EXERCISES[ex].sides || ['left', 'right'];
       const note = T.EXERCISES[ex].round_note?.[r - 1];
       const label = `${name} x${amt}${note ? `, ${note}` : ''}`;
-      if (amt?.sec) out.push(step.timed(`${name}, ${amt.sec} sec, ${tag}`, amt.sec, { exercise: ex, set_no: r, superset: true, source }));
+      if (amt?.sec && sided) {   // v1.5: a timed move done each side (suitcase carry)
+        out.push(step.timed(`${name}, ${amt.sec} sec, ${L}, ${tag}`, amt.sec, { exercise: ex, side: 'L', set_no: r, superset: true, source }));
+        out.push(step.timed(`${name}, ${amt.sec} sec, ${R}, ${tag}`, amt.sec, { exercise: ex, side: 'R', set_no: r, superset: true, source }));
+      } else if (amt?.sec) out.push(step.timed(`${name}, ${amt.sec} sec, ${tag}`, amt.sec, { exercise: ex, set_no: r, superset: true, source }));
       else if (sided) {
         out.push(step.set(ex, `${label}, ${L}, ${tag}`, { side: 'L', set_no: r, target: amt, superset: true, pinch, source }));
         out.push(step.set(ex, `${label}, ${R}, ${tag}`, { side: 'R', set_no: r, target: amt, superset: true, pinch, source }));
