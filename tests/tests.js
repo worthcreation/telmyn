@@ -6,7 +6,7 @@ import { planFor, weekAndDay, nextBlock, dailyHabits, LEG_HABITS, setsProgress }
 import * as V12 from '../js/program/v1_2.js';
 import { board } from '../js/readiness.js';
 import { cleanNumber, blankDay } from '../js/schema.js';
-import { fluidTotals, rowTotals, versusLast, sameSetLast, lastSessionOf } from '../js/log.js';
+import { fluidTotals, rowTotals, versusLast, sameSetLast, lastSessionOf, stepApplies } from '../js/log.js';
 import { transitionSec } from '../js/flow.js';
 import { hourlyHistory, nextPalms } from '../js/hourly.js';
 import { FOODS, foodByKey, foodLine, addLine, removeLine } from '../js/foods.js';
@@ -248,6 +248,19 @@ test('v1.5 from 2026-12-02: no doorway chest or forearm stretch, row then hangs 
   const row = planFor('2026-12-04').blocks.find(b => b.id === 'row');
   eq(row.steps.filter(x => x.phase === 'Cooldown').map(x => x.exercise), ['calf_wall', 'calf_wall', 'hamstring', 'hip_lunge', 'hip_lunge', 'figure_four', 'figure_four']);
   eq(planFor('2026-12-04').blocks.find(b => b.id === 'gates').steps.some(x => x.phase === 'Cooldown'), false);
+});
+test('v1.5: a break skips warm-up moves for regions worked in the last 15 min', () => {
+  const p = planFor('2026-12-02'), br = p.blocks.find(b => b.id === 'sets').breaks;
+  const at = hm => new Date(`2026-12-02T${hm}:00`).getTime();
+  const done = (id, hm) => ({ type: 'break_done', block: 'sets', break: id, done_at: new Date(at(hm)).toISOString() });
+  const warm = (x, events, hm) => x.steps.filter(s => s.warms).filter(s => stepApplies(s, events, at(hm), p)).map(s => s.exercise || 'easy_pushups');
+  const chin = br.find(x => x.key === 'chin_up'), push = br.find(x => x.key === 'paused_pushup'), s1 = br.find(x => x.key === 's1');
+  const ev = [done(chin.id, '08:10')];
+  eq([warm(push, [], '08:20'), warm(push, ev, '08:20'), warm(push, ev, '08:26'), warm(s1, ev, '08:20')],
+    [['arm_circles', 'easy_pushups'], [], ['arm_circles', 'easy_pushups'], ['leg_swings']]);
+  // The Fab Five warms everything; a later break within 15 min starts at its working set.
+  const ff = [{ type: 'block_done', block: 'gates', done_at: new Date(at('07:00')).toISOString() }];
+  eq([warm(s1, ff, '07:10'), warm(s1, ff, '07:20')], [[], ['leg_swings', 'arm_circles']]);
 });
 test('Strength day keeps hangs after the routine', () => eq(planFor('2026-11-02').blocks.map(b => b.id), ['stretch', 'gates', 'strength_a', 'hangs', 'evening_legs']));
 test('every v1.1 step has a cue except rests, palms choice and curls without cues', () => {

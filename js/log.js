@@ -10,10 +10,27 @@ export const doneEvent = (events, block) => [...events].reverse().find(e => isDo
 
 // Does a step apply now? A step tied to a block (after, within minutes) applies only when that block finished within
 // those minutes; every other step always applies. nowMs: the current time in ms.
-export function stepApplies(s, events, nowMs) {
+export function stepApplies(s, events, nowMs, plan) {
+  if (s.warms) return !s.warms.every(r => warmRegions(events, nowMs, s.fresh, plan).has(r));
   if (!s.after) return true;
   const at = doneEvent(events, s.after)?.done_at;
   return !!at && nowMs - new Date(at).getTime() <= (s.within || 0) * 60000;
+}
+
+// A warm-up step (warms: the regions it warms, 'upper' or 'legs') is skipped when every one of its regions was
+// worked by something finished within fresh minutes (v1.5, Ross 2026-12-01): muscle heat from a warm-up fades
+// within about 15-20 min. What a break or block works comes from the plan (a break's warms, a block's warms).
+export function warmRegions(events, nowMs, fresh = 15, plan) {
+  const out = new Set();
+  if (!plan) return out;
+  const breaks = new Map((plan.blocks.find(b => b.breaks)?.breaks || []).map(x => [x.id, x]));
+  for (const e of events) {
+    if (!e.done_at || nowMs - new Date(e.done_at).getTime() > fresh * 60000 || new Date(e.done_at).getTime() > nowMs) continue;
+    const worked = e.type === 'break_done' ? breaks.get(e.break)?.warms
+      : e.type === 'block_done' ? plan.blocks.find(b => b.id === e.block)?.warms : null;
+    for (const r of worked || []) out.add(r);
+  }
+  return out;
 }
 
 // Grip breaks: the ones logged in the app, and the day's total with any carried in from a chat handoff.

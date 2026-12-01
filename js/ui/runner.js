@@ -31,7 +31,7 @@ export function runBlock(block, opts = {}) {
   // The steps that apply right now (the rest after the Fab Five only when it was just done). keep maps each to its
   // place in the block, so a resumed block lands on the same step whichever steps applied when it was left.
   const nowMs = now().getTime();
-  const keep = block.steps.map((s, k) => (stepApplies(s, state.events, nowMs) ? k : -1)).filter(k => k >= 0);
+  const keep = block.steps.map((s, k) => (stepApplies(s, state.events, nowMs, state.plan) ? k : -1)).filter(k => k >= 0);
   const steps = keep.map(k => block.steps[k]);
   let i = 0;
   let timer = null;            // { end, total, int, kind: 'hold' | 'rest' | 'transition' }

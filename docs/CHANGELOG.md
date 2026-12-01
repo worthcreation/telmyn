@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.1 (2026-12-01)
+Warm-ups only when cold (Ross, 2026-12-01): a break's warm-up moves are skipped for the regions (upper body, legs) already worked by
+something finished in the last 15 min (a break, the Fab Five, the row, dead hangs). Push-ups right after pull-ups
+start at the working set; S1 right after push-ups keeps its leg swings. log.js stepApplies and warmRegions.
+
 ## 0.38.0 (2026-12-01)
 Program v1.5 from Wed 2026-12-02 (Ross, 2026-12-01).
 - Doorway chest stretch out of the morning stretch, the Fab Five, dead hangs and the row cooldown (uncomfortable
