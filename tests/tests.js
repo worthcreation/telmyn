@@ -249,6 +249,12 @@ test('v1.5 from 2026-12-02: no doorway chest or forearm stretch, row then hangs 
   eq(row.steps.filter(x => x.phase === 'Cooldown').map(x => x.exercise), ['calf_wall', 'calf_wall', 'hamstring', 'hip_lunge', 'hip_lunge', 'figure_four', 'figure_four']);
   eq(planFor('2026-12-04').blocks.find(b => b.id === 'gates').steps.some(x => x.phase === 'Cooldown'), false);
 });
+test('v1.5: superset sides say what L and R mean; cross-body lunges log each leg; V-sit knee by round', () => {
+  const s3 = planFor('2026-12-08').blocks.find(b => b.id === 'sets').breaks.find(x => x.key === 's3');
+  const t = s3.steps.filter(x => x.kind === 'set' && /V-sit|Cross-body/.test(x.text)).map(x => `${x.text}|${x.side || ''}`);
+  eq(t.slice(0, 3), ['V-sit halos x10, left knee bent, round 1 of 2|', 'Cross-body lunges x5, left leg back, round 1 of 2|L', 'Cross-body lunges x5, right leg back, round 1 of 2|R']);
+  eq(t[3], 'V-sit halos x10, right knee bent, round 2 of 2|');
+});
 test('v1.5: a break skips warm-up moves for regions worked in the last 15 min', () => {
   const p = planFor('2026-12-02'), br = p.blocks.find(b => b.id === 'sets').breaks;
   const at = hm => new Date(`2026-12-02T${hm}:00`).getTime();

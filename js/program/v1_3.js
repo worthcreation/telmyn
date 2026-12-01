@@ -119,11 +119,16 @@ function supersetSteps(ss, T) {
       const name = T.EXERCISES[ex].name, tag = `round ${r} of ${ss.rounds}`, pinch = T.PINCH.has(ex) || undefined;
       // Where the superset came from (v1.4): the original post, shown under the move's own video.
       const source = ss.source;
+      // v1.5: sides says what left and right mean for the move (the leg that steps back...); round_note adds a
+      // per-round detail (V-sit halos: which knee is bent).
+      const [L, R] = T.EXERCISES[ex].sides || ['left', 'right'];
+      const note = T.EXERCISES[ex].round_note?.[r - 1];
+      const label = `${name} x${amt}${note ? `, ${note}` : ''}`;
       if (amt?.sec) out.push(step.timed(`${name}, ${amt.sec} sec, ${tag}`, amt.sec, { exercise: ex, set_no: r, superset: true, source }));
       else if (sided) {
-        out.push(step.set(ex, `${name} x${amt}, left, ${tag}`, { side: 'L', set_no: r, target: amt, superset: true, pinch, source }));
-        out.push(step.set(ex, `${name} x${amt}, right, ${tag}`, { side: 'R', set_no: r, target: amt, superset: true, pinch, source }));
-      } else out.push(step.set(ex, `${name} x${amt}, ${tag}`, { set_no: r, target: amt, superset: true, pinch, source }));
+        out.push(step.set(ex, `${label}, ${L}, ${tag}`, { side: 'L', set_no: r, target: amt, superset: true, pinch, source }));
+        out.push(step.set(ex, `${label}, ${R}, ${tag}`, { side: 'R', set_no: r, target: amt, superset: true, pinch, source }));
+      } else out.push(step.set(ex, `${label}, ${tag}`, { set_no: r, target: amt, superset: true, pinch, source }));
     }
     if (r < ss.rounds) out.push(step.rest(ss.rest || 30, `Rest ${ss.rest || 30} sec, then round ${r + 1}`));
   }

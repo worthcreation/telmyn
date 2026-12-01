@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.0 (2026-12-01)
+Superset sides, part of v1.5 from 2026-12-02 (Ross, 2026-12-01). Each two-sided move names its sides in the step
+(left leg back, left arm, standing on left, left hand) and its cue says once what L/R means. Cross-body lunges log
+each leg, 5 each (the same total as 10 alternating). V-sit halos: round 1 left knee bent, round 2 right. Uppercuts:
+20 alternating, 10 each arm. Cues shortened. The superset builder (v1_3.js) takes sides and round_note from a
+move; v1.3 and v1.4 output unchanged.
+
 ## 0.38.1 (2026-12-01)
 Warm-ups only when cold (Ross, 2026-12-01): a break's warm-up moves are skipped for the regions (upper body, legs) already worked by
 something finished in the last 15 min (a break, the Fab Five, the row, dead hangs). Push-ups right after pull-ups
