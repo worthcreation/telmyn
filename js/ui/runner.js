@@ -20,8 +20,10 @@ const lockScreen = async () => { try { wakeLock = await navigator.wakeLock?.requ
 const unlockScreen = () => { wakeLock?.release?.(); wakeLock = null; };
 
 export function runBlock(block, opts = {}) {
+  // One block at a time: a second tap while one is opening or open does nothing (two stacked runners, 2026-12-01).
+  if (document.querySelector('.runner:not(.closing), .vblock:not(.closing)')) return;
   // A block with a daily video is the video itself; the steps are only the fallback.
-  if (DAILY_VIDEO[block.id] && !opts.steps) return runVideoBlock(block, DAILY_VIDEO[block.id], { onExit: opts.onExit, fallback: () => runBlock(block, { ...opts, steps: true }), cooldown: () => runBlock(block, { ...opts, steps: true, cooldownOnly: true }) });
+  if (DAILY_VIDEO[block.id] && !opts.steps) return runVideoBlock(block, DAILY_VIDEO[block.id], { onExit: opts.onExit, fallback: () => runBlock(block, { ...opts, steps: true }), cooldown: block.steps.some(s => s.phase === 'Cooldown') ? () => runBlock(block, { ...opts, steps: true, cooldownOnly: true }) : null });   // v1.5: the Fab Five has none
   const { onExit } = opts;
   const { EXERCISES } = state.plan.program.data;
   unlockAudio();

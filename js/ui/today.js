@@ -82,7 +82,7 @@ export async function renderToday(root, rerender) {
         h('span', { class: 'dl-name' }, x.name),
         h('span', { class: 'dl-when' }, doseWhen(x))))),
     open.filter(b => b !== next).map(b => h('li', {},
-      h('button', { onclick: () => (b.breaks ? openBreaks() : runBlock(b, { onExit: rerender })) },
+      h('button', { onclick: () => (b.breaks ? openBreaks(rerender) : runBlock(b, { onExit: rerender })) },
         h('span', { class: 'dl-mark' }, ''),
         h('span', { class: 'dl-name' }, b.name),
         h('span', { class: 'dl-when' }, b.id === 'sets' ? setsWhen() : [b.time, b.minutes ? `${b.minutes} min` : ''].filter(Boolean).join(', '))))));
@@ -141,7 +141,7 @@ export async function renderToday(root, rerender) {
       h('p', { class: 'next-meta' }, meta),
       next ? h('p', { class: 'next-sum' }, bd ? (bd.ready.length ? `Ready: ${bd.ready.slice(0, 3).map(x => x.label).join(', ')}` : `Resting. Next ready in ${Math.ceil((bd.resting[0].readyAt - now().getTime()) / 60000)} min`) : sp?.next ? `Next: ${sp.next.label}, then the grip break` : next.summary || `${next.steps.length} steps`) : h('h1', { class: 'next-name' }, 'Day done'),
       next && after ? h('p', { class: 'next-then' }, `Then: ${after.name}`) : null,
-      next ? h('button', { class: 'btn big go', 'aria-label': `Start ${next.name}`, onclick: () => (next.breaks ? openBreaks() : runBlock(next, { onExit: rerender })) },
+      next ? h('button', { class: 'btn big go', 'aria-label': `Start ${next.name}`, onclick: () => (next.breaks ? openBreaks(rerender) : runBlock(next, { onExit: rerender })) },
         h('span', { class: 'go-i', 'aria-hidden': 'true' }, '▶'), h('span', { class: 'go-name' }, next.name)) : null),
     h('div', { class: 'next-side' },
       ring(closed.length, plan.blocks.length),

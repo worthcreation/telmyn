@@ -237,6 +237,18 @@ test('v1.4 from 2026-11-30: S6 Tue and Fri 15:00, S7 Mon 12:00 and Wed 14:00, so
   for (const d of ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'])
     for (const b of br(d).filter(x => x.superset)) for (const st of work(b)) if (!st.source?.length) throw new Error(`no source: ${b.label} ${st.text}`);
 });
+test('v1.5 from 2026-12-02: no doorway chest or forearm stretch, row then hangs after the sets', () => {
+  const ids = d => planFor(d).blocks.map(b => b.id);
+  eq([ids('2026-12-01'), ids('2026-12-04'), ids('2026-12-05')], [
+    ['stretch', 'gates', 'hangs', 'row', 'sets', 'evening_legs'],          // v1.4, unchanged
+    ['stretch', 'gates', 'sets', 'row', 'hangs', 'evening_legs'],
+    ['stretch', 'gates', 'row', 'hangs', 'evening_legs']]);
+  const all = d => planFor(d).blocks.flatMap(b => b.steps || []).map(x => x.exercise);
+  eq([all('2026-12-01').includes('doorway_chest'), ['2026-12-02', '2026-12-04', '2026-12-05'].some(d => all(d).some(e => e === 'doorway_chest' || e === 'forearm'))], [true, false]);
+  const row = planFor('2026-12-04').blocks.find(b => b.id === 'row');
+  eq(row.steps.filter(x => x.phase === 'Cooldown').map(x => x.exercise), ['calf_wall', 'calf_wall', 'hamstring', 'hip_lunge', 'hip_lunge', 'figure_four', 'figure_four']);
+  eq(planFor('2026-12-04').blocks.find(b => b.id === 'gates').steps.some(x => x.phase === 'Cooldown'), false);
+});
 test('Strength day keeps hangs after the routine', () => eq(planFor('2026-11-02').blocks.map(b => b.id), ['stretch', 'gates', 'strength_a', 'hangs', 'evening_legs']));
 test('every v1.1 step has a cue except rests, palms choice and curls without cues', () => {
   for (const b of Object.values(planFor('2026-10-27').program.data.BLOCKS)) for (const s of b.steps) {

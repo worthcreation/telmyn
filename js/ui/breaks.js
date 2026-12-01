@@ -25,12 +25,25 @@ export function missingToday() {
 // Run one break: its steps as a block of the sets, so its sets log under the sets block.
 export const runBreak = (x, onExit) => runBlock({ id: 'sets', break: x.id, name: x.label, summary: x.detail, steps: x.steps, minutes: 3 }, { onExit });
 
-export function openBreaks() {
+// Tapping a break (Ross, 2026-12-01): this screen closes, the break runs, and finishing it goes back to Today
+// (onExit). The runner sits below layers, so this screen must close first, or it stays on top and a second tap
+// starts the break again underneath. The break starts once the screen's back step has landed, so that step never
+// reads as leaving the break.
+export function openBreaks(onExit) {
   const body = h('div', { class: 'breaks' });
-  let tick = null, offChange = null;
+  let tick = null, offChange = null, going = false;
   const L = layer('Hourly sets', body, { onClose: () => { clearInterval(tick); offChange?.(); } });
   const row = (x, kind) => {
-    const go = () => runBreak(x, draw);
+    const go = () => {
+      if (going) return;
+      going = true;
+      let started = false;
+      const start = () => { if (started) return; started = true; runBreak(x, onExit); };
+      // The screen's back step fires a popstate; start after it (600 ms at most, should the browser skip it).
+      if (history.state?.telmynLayer) addEventListener('popstate', () => setTimeout(start), { once: true });
+      setTimeout(start, history.state?.telmynLayer ? 600 : 200);
+      L.close();
+    };
     const side = kind === 'ready' ? h('span', { class: 'br-go' }, 'go')
       : kind === 'resting' ? h('b', { class: 'br-wait', 'data-ready': x.readyAt }, clock(x.readyAt - now().getTime()))
       : h('span', { class: 'br-at' }, at(x.at));

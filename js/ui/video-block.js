@@ -59,8 +59,8 @@ export async function runVideoBlock(block, source, { onExit, fallback, cooldown 
     if (ok || type) await addEvent(ok ? 'block_done' : type, { block: block.id, started_at: startedAt, done_at: now().toISOString(), video: video.id, palms: null });
     if (ok) burst(innerWidth / 2, innerHeight * 0.45);
     root.classList.add('closing');
-    // Done with the video: the block's own cooldown (v1.1: doorway chest and forearm stretches) follows, so the
-    // video never skips it. Leaving the video without finishing goes straight back to Today.
+    // Done with the video: the block's own cooldown, if it has one (v1.1 to v1.4: doorway chest and forearm
+    // stretches; v1.5: none), follows, so the video never skips it. Leaving the video without finishing goes straight back to Today.
     setTimeout(() => { root.remove(); if (ok && cooldown) cooldown(); else onExit?.(); }, 200);
   }
 }

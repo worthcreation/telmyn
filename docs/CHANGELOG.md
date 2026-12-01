@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.38.0 (2026-12-01)
+Program v1.5 from Wed 2026-12-02 (Ross, 2026-12-01).
+- Doorway chest stretch out of the morning stretch, the Fab Five, dead hangs and the row cooldown (uncomfortable
+  after the Fab Five; the chest needs no range).
+- Forearm stretch out of the Fab Five, dead hangs, the row and the grip break (little benefit; no range needed).
+- Kept: dynamic warm-ups, the morning stretch's short holds, the row cooldown's calf, hamstring, hip flexor, figure-4.
+- Every day: stretch, Fab Five, sets, row, dead hangs, legs up (hangs always last before legs up). The row no longer
+  tires the back and grip before the pull-ups and grip breaks.
+- A video block with no cooldown (the Fab Five from v1.5) ends at the video.
+- Hourly sets: tapping a break closes the list and opens the break; finishing goes back to Today. The list used to
+  stay on top of the break (layers sit above the runner), so a second tap started the break again underneath.
+  Only one block can run at a time.
+
 ## 0.37.0 (2026-11-27)
 Program v1.4 from Mon 2026-11-30 (Ross, 2026-11-27).
 - S6 Shoulder control (Get Gymnast Fit, Bodyfit76): prone Y 3 lb, prone T and W 5 lb, Superman W pull; 2 rounds,
