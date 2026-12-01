@@ -14,6 +14,15 @@ export const GEAR_KINDS = [
 ];
 export const KG_TO_LB = 2.20462;
 
+// The fixed dumbbell sizes Ross owns: 3 and 5 lb, then every 5 up to 25 (beyond that, every 5). nextWeight steps one
+// size up (dir 1) or down (-1) from any weight; 3 is the lightest.
+export const DUMBBELL_LB = [3, 5, 10, 15, 20, 25];
+export function nextWeight(lb, dir) {
+  const sizes = [...DUMBBELL_LB];
+  while (sizes[sizes.length - 1] <= lb + 5) sizes.push(sizes[sizes.length - 1] + 5);
+  return dir > 0 ? sizes.find(w => w > lb) : ([...sizes].reverse().find(w => w < lb) ?? lb);
+}
+
 let list = [];
 export async function loadGear() { list = (await db.getMeta('gear', [])) || []; }
 export const setGear = l => { list = l; };   // tests and the test app

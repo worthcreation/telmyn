@@ -14,6 +14,7 @@ import { studyPlayer } from './study-player.js';
 import { DAILY_VIDEO } from '../config.js';
 import { runVideoBlock } from './video-block.js';
 import { watchButton, sourceButton, exitLandscape } from './media.js';
+import { nextWeight } from '../gear.js';
 
 let wakeLock = null;
 const lockScreen = async () => { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ } };
@@ -332,14 +333,21 @@ export function runBlock(block, opts = {}) {
     // Moves near the right shoulder blade (pullovers, halos): skip this one if it pinches; logged, nothing saved.
     if (s.pinch) kids.push(h('button', { class: 'chip behind', onclick: async () => { await addEvent('pinch_skip', { block: block.id, break: block.break || null, exercise: s.exercise, set_no: s.set_no || 1, side: s.side || null }); toast('Skipped for the pinch', null, 'Logged so we can watch it.'); advance(false); } }, 'Pinch: skip this move'));
     // Dumbbell exercises: the weight, starting where you last left it (today's last set, then your last session,
-    // then the program's starting weight). 5 lb steps for the fixed dumbbells.
+    // then the program's starting weight). The buttons step through the dumbbell sizes (gear.js nextWeight: 3, 5,
+    // then every 5), so 3 to 5 is one tap (2026-12-01: S6's 5 lb could not be picked from 3).
     if (weighted(s)) {
       entry.lb ??= prev?.lb ?? last?.lb ?? s.weight_lb ?? EXERCISES[s.exercise].weight_lb;   // s.weight_lb: a kettlebell step, at the bell's weight (v1.5)
       const wt = h('b', {}, `${entry.lb} lb`);
-      const nudge = d => () => { entry.lb = Math.max(0, entry.lb + d); wt.textContent = `${entry.lb} lb`; race(); };
-      kids.push(h('div', { class: 'weight-row' },
-        h('button', { class: 'chip', 'aria-label': 'Lighter', onclick: nudge(-5) }, '−5'), wt,
-        h('button', { class: 'chip', 'aria-label': 'Heavier', onclick: nudge(5) }, '+5')));
+      const lighter = h('button', { class: 'chip', 'aria-label': 'Lighter' }), heavier = h('button', { class: 'chip', 'aria-label': 'Heavier' });
+      const show = () => {
+        wt.textContent = `${entry.lb} lb`;
+        const dn = nextWeight(entry.lb, -1), up = nextWeight(entry.lb, 1);
+        lighter.textContent = `${dn} lb`; lighter.style.visibility = dn === entry.lb ? "hidden" : ""; heavier.textContent = `${up} lb`;   // hidden, not removed: nothing shifts
+      };
+      lighter.onclick = () => { entry.lb = nextWeight(entry.lb, -1); show(); race(); };
+      heavier.onclick = () => { entry.lb = nextWeight(entry.lb, 1); show(); race(); };
+      show();
+      kids.push(h('div', { class: 'weight-row' }, lighter, wt, heavier));
     }
     // What you did: the set before this one today, and this set last time (the ghost you are racing), with how the
     // number in the box compares, updated as it changes.

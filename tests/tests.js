@@ -268,6 +268,10 @@ test('v1.5: S8 Tue 11:00, S9 Fri 12:00, 20 lb; S10 only from the day a kettlebel
     eq([at('2026-12-02', 's10'), s10.hour, s10.steps.filter(x => x.kind === 'set').every(x => x.weight_lb === 35), s10.steps.filter(x => x.kind === 'rest').length], [undefined, '16:00', true, 2]);
   } finally { setGear([]); }
 });
+test('weight buttons step through the dumbbell sizes: 3, 5, then every 5', async () => {
+  const { nextWeight } = await import('../js/gear.js');
+  eq([3, 5, 10, 20, 25, 35, 8].map(w => [nextWeight(w, -1), nextWeight(w, 1)]), [[3, 5], [3, 10], [5, 15], [15, 25], [20, 30], [30, 40], [5, 10]]);
+});
 test('v1.5: a break skips warm-up moves for regions worked in the last 15 min', () => {
   const p = planFor('2026-12-02'), br = p.blocks.find(b => b.id === 'sets').breaks;
   const at = hm => new Date(`2026-12-02T${hm}:00`).getTime();

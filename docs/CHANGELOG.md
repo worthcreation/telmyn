@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.1 (2026-12-01)
+Weight buttons step through the dumbbell sizes (3, 5, then every 5; gear.js nextWeight) and show the weight they go
+to, so 3 to 5 lb is one tap. S6's prone Y raise could only go 3, 8, 13 before (Ross, 2026-12-01).
+
 ## 0.40.0 (2026-12-01)
 Dumbbell versions of the kettlebell moves, and Add gear (Ross, 2026-12-01). Part of v1.5, from 2026-12-02.
 - S8 Power (Frameofdavid, benjamindmueller, fit___dad), Tue 11:00: thruster 10, swing 15, high pull 8 each arm,
