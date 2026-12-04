@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.41.0 (2026-12-03)
+Program v1.6, from 2026-12-04 (Ross, 2026-12-03): the forearm stretch is back, 30 sec each arm, palm up, at the end
+of the Fab Five (after the video) and after the dead hangs. Ross saw his range improve with it. The grip breaks stay
+without it; everything else as v1.5.
+
 ## 0.40.1 (2026-12-01)
 Weight buttons step through the dumbbell sizes (3, 5, then every 5; gear.js nextWeight) and show the weight they go
 to, so 3 to 5 lb is one tap. S6's prone Y raise could only go 3, 8, 13 before (Ross, 2026-12-01).

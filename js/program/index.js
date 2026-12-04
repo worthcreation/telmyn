@@ -4,6 +4,7 @@ import * as v1_2 from './v1_2.js';
 import * as v1_3 from './v1_3.js';
 import * as v1_4 from './v1_4.js';
 import * as v1_5 from './v1_5.js';
+import * as v1_6 from './v1_6.js';
 import { weekday, daysBetween, weekStart } from '../clock.js';
 import { RULES, onDay } from '../reminder-rules.js';
 import { pauseFor } from '../pause.js';
@@ -18,6 +19,8 @@ export const PROGRAMS = [
   { version: 'v1.4', effective: '2026-11-30', data: v1_4 },
   // No doorway chest or forearm stretch; row and dead hangs at the end of the day (Ross, 2026-12-01).
   { version: 'v1.5', effective: '2026-12-02', data: v1_5 },
+  // The forearm stretch back after the Fab Five and after the dead hangs (Ross, 2026-12-03).
+  { version: 'v1.6', effective: '2026-12-04', data: v1_6 },
 ];
 
 export function programFor(iso) {

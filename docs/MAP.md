@@ -16,6 +16,7 @@ Read this first in every build chat. One line per file: what it owns. Then "to c
 | program/index.js | Which program is in effect, planFor(date) (blocks in order, day type, week and day counted from the first version), blockStatus, legHabit, dailyHabits (creatine, with the day's dose), setsProgress (sets done and the next hourly break) |
 | program/v1_1.js | Program v1.1 (to 2026-11-23): EXERCISES (videos, weights), BLOCKS (steps), DAY_TYPES, SCHEDULE, HABITS, TARGETS. Frozen |
 | gear.js | Gear added on the phone (meta 'gear'): ownedOn(kind, date), the cloud copy's GEAR line |
+| program/v1_6.js | Program v1.6 (from 2026-12-04): the forearm stretch after the Fab Five and after the dead hangs; the rest from v1.5 |
 | program/v1_5.js | Program v1.5 (from 2026-12-02): no doorway chest or forearm stretch, row and hangs after the sets; the rest from v1.4 |
 | program/v1_4.js | Program v1.4 (from 2026-11-30): S6 and S7, a video for every move, each superset's source post; the builders and everything else from v1.3 |
 | program/v1_3.js | Program v1.3 (from 2026-11-26): WEEK (each workday's breaks: hour, exercise or superset), SUPERSETS, the new moves in EXERCISES, MUSCLES and PULLS for the rest clock; the rest from v1.2 |

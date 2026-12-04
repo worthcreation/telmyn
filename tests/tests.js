@@ -244,10 +244,20 @@ test('v1.5 from 2026-12-02: no doorway chest or forearm stretch, row then hangs 
     ['stretch', 'gates', 'sets', 'row', 'hangs', 'evening_legs'],
     ['stretch', 'gates', 'row', 'hangs', 'evening_legs']]);
   const all = d => planFor(d).blocks.flatMap(b => b.steps || []).map(x => x.exercise);
-  eq([all('2026-12-01').includes('doorway_chest'), ['2026-12-02', '2026-12-04', '2026-12-05'].some(d => all(d).some(e => e === 'doorway_chest' || e === 'forearm'))], [true, false]);
+  eq([all('2026-12-01').includes('doorway_chest'), ['2026-12-02', '2026-12-03'].some(d => all(d).some(e => e === 'doorway_chest' || e === 'forearm'))], [true, false]);
   const row = planFor('2026-12-04').blocks.find(b => b.id === 'row');
   eq(row.steps.filter(x => x.phase === 'Cooldown').map(x => x.exercise), ['calf_wall', 'calf_wall', 'hamstring', 'hip_lunge', 'hip_lunge', 'figure_four', 'figure_four']);
-  eq(planFor('2026-12-04').blocks.find(b => b.id === 'gates').steps.some(x => x.phase === 'Cooldown'), false);
+  eq(planFor('2026-12-03').blocks.find(b => b.id === 'gates').steps.some(x => x.phase === 'Cooldown'), false);
+});
+test('v1.6 from 2026-12-04: forearm stretch after the Fab Five and the dead hangs, nowhere else', () => {
+  const cool = (d, id) => planFor(d).blocks.find(b => b.id === id).steps.filter(x => x.phase === 'Cooldown').map(x => x.exercise);
+  eq([planFor('2026-12-03').version, planFor('2026-12-04').version], ['v1.5', 'v1.6']);
+  eq([cool('2026-12-03', 'gates'), cool('2026-12-04', 'gates'), cool('2026-12-04', 'hangs'), cool('2026-12-05', 'hangs')],
+    [[], ['forearm', 'forearm'], ['forearm', 'forearm'], ['forearm', 'forearm']]);
+  const all = d => [...planFor(d).blocks, planFor(d).hourly].filter(Boolean).flatMap(b => b.steps || []);
+  eq(['2026-12-04', '2026-12-05'].map(d => all(d).filter(x => x.exercise === 'forearm').length), [4, 4]);
+  eq(all('2026-12-04').some(x => x.exercise === 'doorway_chest'), false);
+  eq(planFor('2026-12-04').blocks.map(b => b.id), ['stretch', 'gates', 'sets', 'row', 'hangs', 'evening_legs']);
 });
 test('v1.5: superset sides say what L and R mean; cross-body lunges log each leg; V-sit knee by round', () => {
   const s3 = planFor('2026-12-08').blocks.find(b => b.id === 'sets').breaks.find(x => x.key === 's3');
