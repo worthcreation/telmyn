@@ -9,6 +9,7 @@ import { FLUID_KINDS } from '../schema.js';
 import { fluidOz, rowTotals, rowText, gripBreaks, habitSets, takenDoses, takenGrams, habitMet, doneEvent, lastSessionOf, sameSetLast, versusLast } from '../log.js';
 import { addDays, atTime as t, weekday, WEEKDAYS, dayLabel } from '../clock.js';
 import { foodByKey } from '../foods.js';
+import { weightLabel, weightNum } from '../gear.js';
 
 export const AREAS = {
   strength: 'Strength', endurance: 'Endurance', grip: 'Grip', mobility: 'Mobility',
@@ -72,9 +73,11 @@ export function pushTip(ex, rows, prev, EX) {
   const oneSide = list => (list.some(r => r.side === 'L' || r.side === 'R') ? list.filter(r => r.side === (list.some(x => x.side === 'L') ? 'L' : 'R')) : list);
   rows = oneSide(rows); if (prev) prev = { ...prev, rows: oneSide(prev.rows) };
   const reps = rows.map(r => r.reps || 0), best = Math.max(...reps), sum = total(rows);
-  const lb = Math.max(0, ...rows.map(r => r.lb ?? EX[ex]?.weight_lb ?? 0)) || null;
+  // The heaviest set's weight, read with its bells ("2 x 25 lb"); the program's starting weight when none was logged.
+  const top = rows.filter(r => r.lb != null).sort((a, b) => b.lb - a.lb)[0];
+  const lbN = top?.lb ?? EX[ex]?.weight_lb ?? null, lb = lbN ? weightLabel(lbN, top ? top.bells : EX[ex]?.bells) : null;
   const side = rows.some(r => r.side) ? ' a side' : '';
-  if (lb && best >= 30) return tip(`${best} reps at ${lb} lb: go heavier`);
+  if (lb && best >= 30) return tip(`${best} reps at ${lb}: go heavier`);
   if (/pullup|chin_up/.test(ex)) {
     const negs = rows.filter(r => r.mode === 'negative').length;
     if (negs) return tip(`Turn ${negs === 1 ? 'a negative' : `${negs} negatives`} into full reps`);
@@ -82,7 +85,7 @@ export function pushTip(ex, rows, prev, EX) {
     const prevReps = prev?.rows.filter(r => r.mode !== 'negative').map(r => r.reps) || [];
     if (flat && prevReps.length === 3 && prevReps.every(r => r === reps[0])) return tip('Add a rep to one set');
   }
-  if (!prev) return tip(`Beat ${sum}${side}${lb ? ` at ${lb} lb` : ''}`, false);
+  if (!prev) return tip(`Beat ${sum}${side}${lb ? ` at ${lb}` : ''}`, false);
   const diff = sum - total(prev.rows);
   if (diff > 0) return tip(`Up ${diff}${side}. Keep building`);
   if (diff === 0) return tip('Same as last. +1 on set 1');
@@ -112,7 +115,7 @@ function dayArea(area, date, data, tips) {
       const f = fieldOf([x]);
       // A green "up" on a set that beat the same set last session (the ghost the runner raced).
       const ghost = sameSetLast(lastSessionOf(data.allSets, x.exercise, date)?.rows, x);
-      return { up: versusLast(x, ghost, f)?.result === 'up', at: x.at, what: `${EX[x.exercise]?.name || x.exercise}, set ${x.set_no || 1}${x.side && x.side !== 'each' ? ` ${x.side}` : ''}`, amt: `${x[f]} ${UNIT[f]}${x.lb != null ? ` at ${x.lb} lb` : ''}` };
+      return { up: versusLast(x, ghost, f)?.result === 'up', at: x.at, what: `${EX[x.exercise]?.name || x.exercise}, set ${x.set_no || 1}${x.side && x.side !== 'each' ? ` ${x.side}` : ''}`, amt: `${x[f]} ${UNIT[f]}${x.lb != null ? ` at ${weightLabel(x.lb, x.bells)}` : ''}` };
     });
     return [...steps, ...sets].sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   };
@@ -134,7 +137,7 @@ function dayArea(area, date, data, tips) {
       const sets = new Set(rows.map(r => r.set_no || 1)).size;
       const times = rows.map(r => r.at).filter(Boolean).sort();
       if (ex !== 'scap_pullup' && !(ex === 'dead_hang' && blockId !== 'hangs')) tips.push({ ex, ...pushTip(ex, rows, lastSession(data.allSets, ex, date), EX) });
-      const lbs = [...new Set(rows.filter(r => r.lb != null).map(r => r.lb))];
+      const lbs = [...new Set(rows.filter(r => r.lb != null).map(r => weightNum(r.lb, r.bells)))];
       // Beat last time? Same count as the next-time step uses (one side for per-side work).
       const last = lastSession(data.allSets, ex, date);
       const one = list => (list.some(r => r.side === 'L') ? list.filter(r => r.side === 'L') : list);

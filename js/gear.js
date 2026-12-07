@@ -23,6 +23,12 @@ export function nextWeight(lb, dir) {
   return dir > 0 ? sizes.find(w => w > lb) : ([...sizes].reverse().find(w => w < lb) ?? lb);
 }
 
+// How a set's weight reads (0.42.0, Ross 2026-12-07): "2 x 25" when the move takes a dumbbell in each hand (the set
+// saved bells: 2), else "25". A logged weight is always per dumbbell. Sets from before 0.42.0 have no bells and read
+// as they were logged. weightLabel adds the unit.
+export const weightNum = (lb, bells) => (bells === 2 ? `2 x ${lb}` : `${lb}`);
+export const weightLabel = (lb, bells) => `${weightNum(lb, bells)} lb`;
+
 let list = [];
 export async function loadGear() { list = (await db.getMeta('gear', [])) || []; }
 export const setGear = l => { list = l; };   // tests and the test app

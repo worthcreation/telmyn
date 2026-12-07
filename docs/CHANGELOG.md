@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.42.0 (2026-12-07)
+Two-bell moves read "2 x 25 lb" (Ross, 2026-12-07). A logged weight was already per dumbbell, but "25 lb" did not say
+whether one bell or two was in hand. Each move now has a fixed count (program/v1_6.js TWO_BELLS, no switch on the set
+screen); its sets save bells: 2 and read "2 x 25 lb" on the set screen, the Last time lines, the Day log, Progress
+and the cloud copy, which reads it back. One-bell moves read as before.
+- Two bells: Bulgarian split squats, S1 (all four), goblet squats, thruster, floor press, prone Y, T and W, magnet
+  and champagne curls, windmills, Jefferson curl combo, uppercuts, squat curl to pullover, cross-body lunges, pullovers.
+- One bell: single-arm rows, single-leg RDL and RDL row, halos and V-sit halos, swing, high pull, clean, press, clean
+  and reverse lunge, suitcase carry, kettlebell moves.
+- Cues: pullovers a bell in each hand, palms facing; goblet and wide to close squats both bells together at the chest.
+- Racing last time compares total weight when both sets saved their bells (2 x 25 beats 1 x 25 by 25 lb). Sets from
+  before 0.42.0 have no bells, read as logged and compare per dumbbell. Past days are unchanged.
+
 ## 0.41.0 (2026-12-03)
 Program v1.6, from 2026-12-04 (Ross, 2026-12-03): the forearm stretch is back, 30 sec each arm, palm up, at the end
 of the Fab Five (after the video) and after the dead hangs. Ross saw his range improve with it. The grip breaks stay

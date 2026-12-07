@@ -5,7 +5,7 @@ import { cleanNumber, blankDay } from './schema.js';
 import { fluidTotals, rowTotals, gripBreaks, habitSets, doneEvent, takenGrams } from './log.js';
 import { planFor, blockStatus, dailyHabits, setsProgress } from './program/index.js';
 import { pauseName } from './pause.js';
-import { gearLine } from './gear.js';
+import { gearLine, weightLabel, weightNum } from './gear.js';
 import { verseFor } from './verses.js';
 
 const KEY = /^\s*([A-Z][A-Z_ ]*[A-Z]):\s?(.*)$/;
@@ -30,15 +30,19 @@ export const EXTRA = [
   { key: 'CHAMPAGNE_CURLS', ex: 'champagne_curl' },
   { key: 'WINDMILLS', ex: 'windmills' },
 ];
-// Weight on a line: "25 lb" for every set, or "25 / 25 / 20 lb" set by set. Returns set number -> lb (null if none).
+// Weight on a line: "25 lb" or "2 x 25 lb" for every set, or "2 x 25 / 2 x 25 / 2 x 20 lb" set by set. Returns set
+// number -> { lb, bells }; bells only when the line says "2 x" (a plain "25 lb" may predate 0.42.0, so it stays unknown).
 function lbParse(v) {
-  const list = (v ?? '').replace(/lb/i, '').split('/').map(x => cleanNumber(x)).filter(n => n !== null);
-  return k => (list.length > 1 ? list[k - 1] ?? null : list[0] ?? null);
+  const list = (v ?? '').replace(/lb/i, '').split('/').map(x => {
+    const two = x.match(/^\s*2\s*x\s*(.+)$/i), lb = cleanNumber(two ? two[1] : x);
+    return lb === null ? null : two ? { lb, bells: 2 } : { lb };
+  }).filter(Boolean);
+  return k => (list.length > 1 ? list[k - 1] : list[0]) ?? { lb: null };
 }
 // The weight part of a line: one number when every set used it, else set by set. Blank when nothing has a weight.
 function lbText(rows) {
   const bySet = {};
-  for (const r of rows) if (r.lb != null) bySet[r.set_no || 1] = r.lb;
+  for (const r of rows) if (r.lb != null) bySet[r.set_no || 1] = weightNum(r.lb, r.bells);
   const vals = Object.keys(bySet).sort((a, b) => a - b).map(k => bySet[k]);
   if (!vals.length) return '';
   return ` | ${vals.every(x => x === vals[0]) ? vals[0] : vals.join(' / ')} lb`;
@@ -104,7 +108,7 @@ export function parseHandoff(text) {
     const legs = split(line);
     const legEx = /rdl/i.test(legs[0] || '') ? 'sl_rdl' : /bulgarian|split/i.test(legs[0] || '') ? 'bss' : null;
     const legLb = lbParse(legs[2]);
-    if (legEx) perLegParse(legs[1]).forEach(r => sets.push({ date, exercise: legEx, set_no: r.set_no, reps: r.n, side: r.side, lb: legLb(r.set_no), source: 'import' }));
+    if (legEx) perLegParse(legs[1]).forEach(r => sets.push({ date, exercise: legEx, set_no: r.set_no, reps: r.n, side: r.side, ...legLb(r.set_no), source: 'import' }));
   }
 
   // Every other logged exercise has its own line (EXTRA below), read back the same way it is written.
@@ -112,8 +116,8 @@ export function parseHandoff(text) {
     const [val, wt] = split(raw[x.key]);
     if (!val) continue;
     const field = x.field || 'reps', lb = lbParse(wt);
-    if (x.sides) perLegParse(val).forEach(r => sets.push({ date, exercise: x.ex, block: x.blocks?.[0], set_no: r.set_no, side: r.side, [field]: r.n, lb: lb(r.set_no), source: 'import' }));
-    else nums(val).forEach((n, i) => sets.push({ date, exercise: x.ex, block: x.blocks?.[0], set_no: i + 1, [field]: n, lb: lb(i + 1), source: 'import' }));
+    if (x.sides) perLegParse(val).forEach(r => sets.push({ date, exercise: x.ex, block: x.blocks?.[0], set_no: r.set_no, side: r.side, [field]: r.n, ...lb(r.set_no), source: 'import' }));
+    else nums(val).forEach((n, i) => sets.push({ date, exercise: x.ex, block: x.blocks?.[0], set_no: i + 1, [field]: n, ...lb(i + 1), source: 'import' }));
   }
   nums(raw.HANGS_SEC).forEach((n, i) => sets.push({ date, exercise: 'dead_hang', set_no: i + 1, sec: n, source: 'import' }));
 
@@ -185,9 +189,9 @@ export function buildHandoff({ day, sets, events, fluids }) {
     const moves = [...new Set(b.steps.filter(x => x.superset).map(x => x.exercise))].map(ex => {
       const mine = sets.filter(x => x.exercise === ex).sort((a, c) => a.set_no - c.set_no || (a.side || '').localeCompare(c.side || ''));
       const rounds = [...new Set(mine.map(x => x.set_no))].map(n => mine.filter(x => x.set_no === n).map(x => `${x.side || ''}${x.reps ?? x.sec ?? ''}`).join(' '));
-      const lb = mine.find(x => x.lb != null)?.lb;
+      const w = mine.find(x => x.lb != null);
       const skipped = events.some(e => e.type === 'pinch_skip' && e.break === b.id && e.exercise === ex);
-      return `${EX[ex].name} ${rounds.join(' / ') || '-'}${lb != null ? ` @ ${lb} lb` : ''}${skipped ? ' (pinch skip)' : ''}`;
+      return `${EX[ex].name} ${rounds.join(' / ') || '-'}${w ? ` @ ${weightLabel(w.lb, w.bells)}` : ''}${skipped ? ' (pinch skip)' : ''}`;
     });
     return `${b.label}: ${moves.join(', ')}`;
   }).join('; ');

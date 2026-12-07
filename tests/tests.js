@@ -9,6 +9,7 @@ import { cleanNumber, blankDay } from '../js/schema.js';
 import { fluidTotals, rowTotals, versusLast, sameSetLast, lastSessionOf, stepApplies } from '../js/log.js';
 import { transitionSec } from '../js/flow.js';
 import { hourlyHistory, nextPalms } from '../js/hourly.js';
+import { weightLabel } from '../js/gear.js';
 import { FOODS, foodByKey, foodLine, addLine, removeLine } from '../js/foods.js';
 import { sameKey, readText } from '../worker/src/sync.js';
 import { encryptPayload } from '../worker/src/push.js';
@@ -524,6 +525,30 @@ test('weights print and read back, one number or set by set', () => {
   eq(back.filter(x => x.exercise === 'magnet_curl').map(x => x.lb), [20, 15]);
   eq(back.filter(x => x.exercise === 'sl_rdl').map(x => x.lb), [20, 20]);
   eq(back.filter(x => x.exercise === 'goblet').map(x => `${x.reps}@${x.lb}`), ['10@25', '10@25', '10@25']);
+});
+test('two-bell sets print "2 x 25 lb", read back with their bells, and race in total (0.42.0)', () => {
+  const d = '2026-12-08';
+  const sets = [1, 2].flatMap(k => ['L', 'R'].map(side => ({ date: d, exercise: 'bss', set_no: k, reps: 11, side, lb: 25, bells: 2 })))
+    .concat([{ date: d, exercise: 'magnet_curl', set_no: 1, reps: 10, lb: 20, bells: 2 }, { date: d, exercise: 'magnet_curl', set_no: 2, reps: 8, lb: 15, bells: 2 }]);
+  const out = buildHandoff({ day: blankDay(d), sets, events: [], fluids: [] });
+  for (const line of ['  LEGS: Bulgarian split squats | 11 / 11 (per leg) | 2 x 25 lb', '  MAGNET_CURLS: 10 / 8 | 2 x 20 / 2 x 15 lb'])
+    if (!out.includes(line)) throw new Error(`missing "${line}"`);
+  const back = parseHandoff(out).sets;
+  eq(back.filter(x => x.exercise === 'bss').map(x => `${x.bells}x${x.lb}`), ['2x25', '2x25']);
+  eq(back.filter(x => x.exercise === 'magnet_curl').map(x => `${x.bells}x${x.lb}`), ['2x20', '2x15']);
+  eq(parseHandoff('DATE: 2026-12-07\n  LEGS: Bulgarian split squats | 11 (per leg) | 25 lb').sets.every(x => x.lb === 25 && x.bells === undefined), true);
+  eq([weightLabel(25, 2), weightLabel(25, 1), weightLabel(25)], ['2 x 25 lb', '25 lb', '25 lb']);
+  const r = (a, b) => versusLast(a, b, 'reps');
+  eq(r({ reps: 11, lb: 25, bells: 2 }, { reps: 11, lb: 25, bells: 1 }).heavier, 25);
+  eq(r({ reps: 11, lb: 25, bells: 2 }, { reps: 11, lb: 25 }).result, 'tie');   // a set from before 0.42.0: per dumbbell
+});
+test('v1.6 bells: two-bell moves say 2, one-bell moves say nothing', () => {
+  const EX = planFor('2026-12-08').program.data.EXERCISES;
+  const two = ['bss', 'squat_front_raise', 'lunge_lateral_raise', 'rdl_to_squat', 'wide_close_squat', 'goblet', 'db_goblet', 'db_thruster', 'floor_press',
+    'prone_y', 'prone_t', 'prone_w', 'magnet_curl', 'champagne_curl', 'windmills', 'jc_combo', 'uppercut', 'squat_curl_pullover', 'crossbody_lunge', 'pullover'];
+  eq(two.filter(k => EX[k]?.bells !== 2), []);
+  eq(['sa_row', 'ss_row', 'sl_rdl', 'sl_rdl_row', 'halo', 'vsit_halo', 'db_swing', 'db_press', 'suitcase_carry', 'kb_thruster'].filter(k => EX[k].bells), []);
+  eq(planFor('2026-12-03').program.data.EXERCISES.bss.bells, undefined);
 });
 test('a logged food shows once in EATING, whether or not old notes already hold its line', () => {
   const line = '08:50: Huel Black Edition, 1 serving (40 g protein, 400 kcal per label), 500 ml water.';

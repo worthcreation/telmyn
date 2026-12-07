@@ -14,7 +14,7 @@ import { studyPlayer } from './study-player.js';
 import { DAILY_VIDEO } from '../config.js';
 import { runVideoBlock } from './video-block.js';
 import { watchButton, sourceButton, exitLandscape } from './media.js';
-import { nextWeight } from '../gear.js';
+import { nextWeight, weightLabel } from '../gear.js';
 
 let wakeLock = null;
 const lockScreen = async () => { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ } };
@@ -92,6 +92,8 @@ export function runBlock(block, opts = {}) {
 
   const lastSet = ex => [...state.sets].reverse().find(s => s.exercise === ex);
   const weighted = s => s.kind === 'set' && EXERCISES[s.exercise]?.weight_lb != null;
+  // Dumbbells in hand for a weighted set: 2 for the program's two-bell moves (v1.6 bells), else 1 (0.42.0).
+  const bellsOf = s => (weighted(s) ? EXERCISES[s.exercise].bells || 1 : undefined);
   const suggestPalms = () => nextPalms(hourlyHistory(state.day, state.events));
 
   function clearTimers() { clearInterval(timer?.int); timer = null; clearInterval(stopwatch?.int); stopwatch = null; }
@@ -231,7 +233,7 @@ export function runBlock(block, opts = {}) {
       const field = LOG[s.log][0];
       const val = entry.value;
       if (val !== undefined && val !== null && val !== '') {
-        const saved = { block: block.id, exercise: s.exercise, set_no: s.set_no || 1, side: s.side || null, [field]: Number(val), mode: modeOf(s), lb: weighted(s) ? entry.lb : undefined };
+        const saved = { block: block.id, exercise: s.exercise, set_no: s.set_no || 1, side: s.side || null, [field]: Number(val), mode: modeOf(s), lb: weighted(s) ? entry.lb : undefined, bells: bellsOf(s) };
         await addSet(saved);
         if (s.logField) await setField(s.logField, Number(val));
         if (races(s)) cheer(versusLast(saved, lastFor(s), field), LOG[s.log][1]);
@@ -337,12 +339,12 @@ export function runBlock(block, opts = {}) {
     // then every 5), so 3 to 5 is one tap (2026-12-01: S6's 5 lb could not be picked from 3).
     if (weighted(s)) {
       entry.lb ??= prev?.lb ?? last?.lb ?? s.weight_lb ?? EXERCISES[s.exercise].weight_lb;   // s.weight_lb: a kettlebell step, at the bell's weight (v1.5)
-      const wt = h('b', {}, `${entry.lb} lb`);
+      const bells = bellsOf(s), wt = h('b', {}, weightLabel(entry.lb, bells));
       const lighter = h('button', { class: 'chip', 'aria-label': 'Lighter' }), heavier = h('button', { class: 'chip', 'aria-label': 'Heavier' });
       const show = () => {
-        wt.textContent = `${entry.lb} lb`;
+        wt.textContent = weightLabel(entry.lb, bells);
         const dn = nextWeight(entry.lb, -1), up = nextWeight(entry.lb, 1);
-        lighter.textContent = `${dn} lb`; lighter.style.visibility = dn === entry.lb ? "hidden" : ""; heavier.textContent = `${up} lb`;   // hidden, not removed: nothing shifts
+        lighter.textContent = weightLabel(dn, bells); lighter.style.visibility = dn === entry.lb ? "hidden" : ""; heavier.textContent = weightLabel(up, bells);   // hidden, not removed: nothing shifts
       };
       lighter.onclick = () => { entry.lb = nextWeight(entry.lb, -1); show(); race(); };
       heavier.onclick = () => { entry.lb = nextWeight(entry.lb, 1); show(); race(); };
@@ -351,7 +353,7 @@ export function runBlock(block, opts = {}) {
     }
     // What you did: the set before this one today, and this set last time (the ghost you are racing), with how the
     // number in the box compares, updated as it changes.
-    const did = (r, label) => r?.[field] != null ? h('p', { class: 'muted small' }, `${label}: ${r[field]} ${unit}${r.lb != null ? ` at ${r.lb} lb` : ''}${r.mode === 'negative' ? ', negatives' : ''}`) : null;
+    const did = (r, label) => r?.[field] != null ? h('p', { class: 'muted small' }, `${label}: ${r[field]} ${unit}${r.lb != null ? ` at ${weightLabel(r.lb, r.bells)}` : ''}${r.mode === 'negative' ? ', negatives' : ''}`) : null;
     kids.push(h('div', { class: 'did' }, did(prev, 'Last set'), did(last, `Last time, ${last?.day || ''}`), last?.[field] != null && races(s) ? ghostEl : null));
     race();
     return h('div', { class: 'log' }, kids);
@@ -360,7 +362,7 @@ export function runBlock(block, opts = {}) {
   // The race line under the ghost. One line, always there while there is a ghost, so nothing jumps as it changes.
   function ghost(el, s, field, unit) {
     const g = lastFor(s);
-    const v = versusLast({ [field]: entry.value, lb: weighted(s) ? entry.lb : undefined, mode: modeOf(s) }, g, field);
+    const v = versusLast({ [field]: entry.value, lb: weighted(s) ? entry.lb : undefined, bells: bellsOf(s), mode: modeOf(s) }, g, field);
     el.className = `ghost-vs${v?.result === 'up' ? ' up' : ''}`;
     el.textContent = !v ? '\u00a0' : v.result === 'up' ? (v.mode ? 'Beats it: full reps' : v.heavier ? `Beats it: ${v.heavier} lb heavier` : `Beats it by ${v.by}`)
       : v.result === 'tie' ? 'Ties it. One more beats it'

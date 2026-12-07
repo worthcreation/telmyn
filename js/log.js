@@ -102,7 +102,10 @@ export function versusLast(set, ghost, field) {
   const n = Number(a), was = Number(b), by = n - was;
   const neg = x => x?.mode === 'negative';
   if (neg(set) !== neg(ghost)) return { result: neg(ghost) && n > 0 ? 'up' : 'down', by, heavier: false, mode: true };
-  const lb = set.lb ?? null, wasLb = ghost.lb ?? null;
+  // Weight compares in total when both sets saved their bells (0.42.0: 2 x 25 beats 1 x 25); a set from before
+  // then has no bells, so it compares per dumbbell as it always did.
+  const both = set.bells != null && ghost.bells != null;
+  const lb = set.lb != null ? set.lb * (both ? set.bells : 1) : null, wasLb = ghost.lb != null ? ghost.lb * (both ? ghost.bells : 1) : null;
   if (lb != null && wasLb != null && lb !== wasLb) {
     if (lb > wasLb && n >= was) return { result: 'up', by, heavier: lb - wasLb };
     return { result: 'down', by, heavier: lb > wasLb ? lb - wasLb : -(wasLb - lb) };
