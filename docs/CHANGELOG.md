@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.43.0 (2026-12-08)
+A year of verses (Ross, 2026-12-08): 52 per theme instead of 5, so no verse repeats for a year. The original 5 stay
+first in each list; 47 new ones follow (329 in all, no verse twice, js/verses.js BANK).
+- From Wed 2026-12-09 (BANK_FROM) each weekday starts at its first new verse on its first date on or after that day
+  (Wed-Sat this week, Sun-Tue next week), one a week, then the original 5 come round after a year. Before that date
+  the rotation runs through the first 5 as it did, so every past day keeps the verse it showed.
+- Verse study for every new verse: tools/original.py (new) builds each bank verse missing from data/original.json
+  from STEPBible TAGNT/TAHOT (words in order, how each reads, dictionary form and meaning, grammar, Strong's, key
+  words), leaving the existing 35 as they were; tools/lexicon.py then rebuilt the word pages and the Hebrew behind
+  each Greek key word (5,047 words).
+
 ## 0.42.0 (2026-12-07)
 Two-bell moves read "2 x 25 lb" (Ross, 2026-12-07). A logged weight was already per dumbbell, but "25 lb" did not say
 whether one bell or two was in hand. Each move now has a fixed count (program/v1_6.js TWO_BELLS, no switch on the set

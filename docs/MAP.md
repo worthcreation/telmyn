@@ -70,7 +70,7 @@ Read this first in every build chat. One line per file: what it owns. Then "to c
 | sw.js | Offline copy of the app (SHELL list), update waiting, notifications (one shape; badge per kind) |
 | icons/ | App icons; icon-*.png and badge-*.png are the reminder pictures and status-bar badges per kind |
 | worker/src | The Worker: index.js (verses, videos, routing, cron), push.js (Web Push), sync.js (cloud copy) |
-| tools/ | apply.ps1 (apply a patch, test, push, deploy), lexicon.py (builds data/words and the Hebrew behind each Greek word), bump.mjs, cf.ps1, test-site.ps1, push-setup.ps1, sync-setup.ps1, instructions.ps1 |
+| tools/ | apply.ps1 (apply a patch, test, push, deploy), original.py (adds bank verses to data/original.json), lexicon.py (builds data/words and the Hebrew behind each Greek word), bump.mjs, cf.ps1, test-site.ps1, push-setup.ps1, sync-setup.ps1, instructions.ps1 |
 | tests/tests.js | Unit and app-rule tests (node tests/tests.js) |
 | tests/sweep.py | Layout, button and landscape sweeps in one browser (python3 tests/sweep.py) |
 | test-site/ | The files swapped in for the test app (site.js, icons, manifest) |
@@ -91,7 +91,7 @@ Read this first in every build chat. One line per file: what it owns. Then "to c
 - A new daily field: schema.js DAY_FIELDS (the form, import and export follow); handoff.js only for its line
 - How a screen looks: css/app.css with a token from css/tokens.css; a new shared piece goes in ui/dom.js
 - A notification's text or pictures: reminder-rules.js (text), sw.js (which picture), icons/ (icon-* and badge-*)
-- A new verse: verses.js and data/original.json (key words, each Greek key word with its Hebrew behind it; the tests check every bank verse has them), then `python3 tools/lexicon.py` for its word pages
+- A new verse: add it to verses.js BANK (52 per theme, after the first 5), then `python3 tools/original.py` (adds its words to data/original.json) and `python3 tools/lexicon.py` (word pages, Hebrew behind Greek); the tests check every bank verse has key words
 - What a pause can switch off, or its presets: pause.js (PAUSE_ITEMS, PRESETS, PAUSE_KINDS for reminders)
 - The cloud copy's lines: handoff.js buildHandoff (and the handoff template in the Project instructions)
 

@@ -142,6 +142,20 @@ test('Tue week 1 verse is Galatians 6:9', () => eq(verseFor('2026-10-27').ref, '
 test('Wed week 1 verse is James 1:5 (Wisdom)', () => { const v = verseFor('2026-10-28'); eq([v.ref, v.theme], ['James 1:5', 'Wisdom']); });
 test('Tue week 2 rotates to James 1:12', () => eq(verseFor('2026-11-03').ref, 'James 1:12'));
 test('a Sunday takes the verse of the week it opens: Sun 11-15 (week 4) is Hebrews 12:2', () => eq(verseFor('2026-11-15').ref, 'Hebrews 12:2'));
+test('52 verses per theme from 2026-12-09, none twice; past days keep their verse; no new verse skipped', async () => {
+  const { BANK } = await import('../js/verses.js');
+  eq(BANK.map(x => x.length), [52, 52, 52, 52, 52, 52, 52]);
+  const all = BANK.flat();
+  eq(all.filter((r, k) => all.indexOf(r) !== k), []);
+  eq(['2026-11-29', '2026-12-08', '2026-12-09', '2026-12-12', '2026-12-13', '2026-12-15'].map(d => verseFor(d).ref),
+    ['John 13:15', 'James 1:12', 'Proverbs 2:6', 'John 3:16', '1 John 2:6', 'Romans 12:12']);
+  // Each weekday runs through all 52 once before any repeats: 52 weeks from its first new date.
+  for (let wd = 0; wd < 7; wd++) {
+    const first = new Date(Date.UTC(2026, 11, 9 + ((wd - 3 + 7) % 7)));
+    const refs = Array.from({ length: 52 }, (_, k) => verseFor(new Date(first.getTime() + k * 7 * 864e5).toISOString().slice(0, 10)).ref);
+    eq(new Set(refs).size, 52);
+  }
+});
 group('Program');
 test('Tue plan is v1.1 Row, hangs before row, stretch at 06:30', () => { const p = planFor('2026-10-27'); eq([p.version, p.typeLabel, p.blocks.map(b => b.id), p.blocks[0].time], ['v1.1', 'Row', ['stretch', 'gates', 'hangs', 'row', 'evening_legs'], '06:30']); });
 test('pull-up sets default to negatives, timed jump 2, hold 3, down 5', () => {
