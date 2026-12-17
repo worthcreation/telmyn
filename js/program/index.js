@@ -5,6 +5,7 @@ import * as v1_3 from './v1_3.js';
 import * as v1_4 from './v1_4.js';
 import * as v1_5 from './v1_5.js';
 import * as v1_6 from './v1_6.js';
+import * as v1_6_1 from './v1_6_1.js';
 import { weekday, daysBetween, weekStart } from '../clock.js';
 import { RULES, onDay } from '../reminder-rules.js';
 import { pauseFor } from '../pause.js';
@@ -21,6 +22,8 @@ export const PROGRAMS = [
   { version: 'v1.5', effective: '2026-12-02', data: v1_5 },
   // The forearm stretch back after the Fab Five and after the dead hangs (Ross, 2026-12-03).
   { version: 'v1.6', effective: '2026-12-04', data: v1_6 },
+  // Grips named three ways, a grip per dead hang, 10 sec grip holds (Ross, 2026-12-17).
+  { version: 'v1.6.1', effective: '2026-12-17', data: v1_6_1 },
 ];
 
 export function programFor(iso) {

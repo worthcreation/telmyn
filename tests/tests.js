@@ -274,6 +274,21 @@ test('v1.6 from 2026-12-04: forearm stretch after the Fab Five and the dead hang
   eq(all('2026-12-04').some(x => x.exercise === 'doorway_chest'), false);
   eq(planFor('2026-12-04').blocks.map(b => b.id), ['stretch', 'gates', 'sets', 'row', 'hangs', 'evening_legs']);
 });
+test('v1.6.1 from 2026-12-17: grips named three ways, one grip per hang, 10 sec grip holds', () => {
+  eq([planFor('2026-12-16').version, planFor('2026-12-17').version], ['v1.6', 'v1.6.1']);
+  const hangs = d => planFor(d).blocks.find(b => b.id === 'hangs').steps.filter(x => x.exercise === 'dead_hang');
+  eq(hangs('2026-12-17').map(x => x.text), ['Active hang, set 1, overhand grip, 10-20 sec', 'Active hang, set 2, underhand grip, 10-20 sec', 'Active hang, set 3, neutral grip, 10-20 sec']);
+  eq(hangs('2026-12-17').map(x => /pronated|supinated|hammer/.exec(x.cue)?.[0]), ['pronated', 'supinated', 'hammer']);
+  eq(hangs('2026-12-16').some(x => /grip/.test(x.text)), false);
+  const pulls = d => planFor(d).blocks.find(b => b.id === 'sets').breaks.flatMap(x => x.steps).filter(x => x.kind === 'set' && /^(chin_up|neutral_pullup)$/.test(x.exercise));
+  eq(pulls('2026-12-17').map(x => `${x.exercise}:${/chin-up grip/.test(x.cue)}:${/hammer grip/.test(x.cue)}`), ['neutral_pullup:false:true']);
+  eq(pulls('2026-12-18').map(x => /chin-up grip, supinated/.test(x.cue)), [true, false]);
+  eq(pulls('2026-12-18')[1].exercise, 'neutral_pullup');
+  const holds = d => planFor(d).hourly.steps.filter(x => x.kind === 'timed' && /hold/.test(x.text)).map(x => x.sec);
+  eq([holds('2026-12-16'), holds('2026-12-17')], [[5, 5], [10, 10]]);
+  const gripCue = planFor('2026-12-17').blocks.find(b => b.id === 'sets').breaks.flatMap(x => x.steps).find(x => x.grip).cue;
+  eq(/10 sec hold/.test(gripCue), true);
+});
 test('v1.5: superset sides say what L and R mean; cross-body lunges log each leg; V-sit knee by round', () => {
   const s3 = planFor('2026-12-08').blocks.find(b => b.id === 'sets').breaks.find(x => x.key === 's3');
   const t = s3.steps.filter(x => x.kind === 'set' && /V-sit|Cross-body/.test(x.text)).map(x => `${x.text}|${x.side || ''}`);

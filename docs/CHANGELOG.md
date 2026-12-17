@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.44.0 (2026-12-17)
+Program v1.6.1, from 2026-12-17 (Ross, 2026-12-17): grips by name.
+- Every step that needs a grip names it three ways in its cue: overhand (pull-up grip, pronated), underhand (chin-up
+  grip, supinated), neutral (hammer grip, parallel grip). Chin-ups are underhand; neutral-grip pull-ups are neutral.
+- Dead hangs: one hang with each grip, overhand first while the grip is fresh, then underhand, then neutral. The step
+  says the grip ("Active hang, set 1, overhand grip, 10-20 sec").
+- Grip breaks: the hold at the end of each hand is 10 sec (Ross has done 10 for a few weeks).
+- Everything else as v1.6. Past days keep v1.6.
+
 ## 0.43.0 (2026-12-08)
 A year of verses (Ross, 2026-12-08): 52 per theme instead of 5, so no verse repeats for a year. The original 5 stay
 first in each list; 47 new ones follow (329 in all, no verse twice, js/verses.js BANK).
